@@ -6,46 +6,9 @@ from typing import Any, Optional
 
 import pandas as pd
 
-from socialinfrascorepy._client import SIClient, _require_auth
+from socialinfrascorepy._client import SIClient
 from socialinfrascorepy._http import perform
-from socialinfrascorepy._utils import (
-    SIScorecardError,
-    _as_dataframe,
-)
-
-
-def get_subscription(client: SIClient) -> pd.DataFrame:
-    """Get current subscription profile.
-
-    Parameters
-    ----------
-    client : SIClient
-        A client from :func:`~socialinfrascorepy.client` authenticated
-        with :func:`~socialinfrascorepy.sign_in`.
-
-    Returns
-    -------
-    pandas.DataFrame
-        A single-row DataFrame with the user's profile including
-        subscription tier.
-
-    Examples
-    --------
-    >>> profile = si.get_subscription(authed)
-    """
-    _require_auth(client)
-
-    data = perform(
-        client,
-        "/rest/v1/profiles",
-        method="GET",
-        params={
-            "select": "id,display_name,role,subscription_tier,created_at,updated_at",
-            "limit": 1,
-        },
-        auth=True,
-    )
-    return _as_dataframe(data)
+from socialinfrascorepy._utils import _as_dataframe
 
 
 def get_usage(
@@ -74,8 +37,6 @@ def get_usage(
     --------
     >>> usage = si.get_usage(authed, start_date="2025-01-01")
     """
-    _require_auth(client)
-
     start_val = (
         str(start_date).strip()
         if start_date and str(start_date).strip()
@@ -92,6 +53,7 @@ def get_usage(
         "/rest/v1/rpc/fn_get_user_usage",
         json={"p_start_date": start_val, "p_end_date": end_val},
         auth=True,
+        retry=True,
     )
     return _as_dataframe(data)
 
@@ -261,12 +223,11 @@ def get_remaining_queries(client: SIClient) -> pd.DataFrame:
     >>> left = si.get_remaining_queries(authed)
     >>> left[["per_day", "day_requests", "remaining_today"]]
     """
-    _require_auth(client)
-
     data = perform(
         client,
         "/rest/v1/rpc/fn_fair_use_status",
         json={},
         auth=True,
+        retry=True,
     )
     return _fair_use_frame(data)

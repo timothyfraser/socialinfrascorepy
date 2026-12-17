@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+import time
 from typing import Optional, Tuple
 
 from socialinfrascorepy._utils import SIScorecardError
@@ -28,10 +28,15 @@ def _env(name: str) -> str:
 def _legacy_pair() -> Tuple[str, str]:
     """Return the 0.2.x ``SUPABASE_URL`` / ``SUPABASE_ANON_KEY`` pair.
 
-    Both are returned only when **both** are set and non-empty. People often
-    have one of these set for another project; mixing one project's address
-    with another's key fails confusingly, so a lone variable is ignored.
+    Both are returned only when **both** are set and non-empty, and only when
+    neither ``SI_SUPABASE_URL`` nor ``SI_SUPABASE_ANON_KEY`` is set. People
+    often have the legacy names set for another project; mixing one project's
+    address with another's key fails confusingly, so a lone variable is
+    ignored, and once either ``SI_`` variable is set the legacy pair is
+    ignored completely (never mix sources).
     """
+    if _env("SI_SUPABASE_URL") or _env("SI_SUPABASE_ANON_KEY"):
+        return "", ""
     url = _env("SUPABASE_URL")
     key = _env("SUPABASE_ANON_KEY")
     if url and key:
@@ -61,9 +66,33 @@ def _default_key() -> str:
     )
 
 
-@dataclass(frozen=True)
+class _Session:
+    """Mutable holder for the signed-in session, shared by a client's copies.
+
+    ``sign_in()`` fills it and the automatic renewal (B6) updates it, so the
+    caller's own client object always sees the newest token.
+    """
+
+    def __init__(
+        self,
+        access_token: Optional[str] = None,
+        refresh_token: Optional[str] = None,
+        expires_at: Optional[float] = None,
+        email: Optional[str] = None,
+    ):
+        self.access_token = access_token
+        self.refresh_token = refresh_token
+        #: Unix time when the access token stops working; ``None`` = unknown.
+        self.expires_at = expires_at
+        self.email = email
+
+
 class SIClient:
-    """Lightweight, immutable configuration object used by every API call.
+    """Configuration and session object used by every API call.
+
+    The address and keys never change. The session (tokens) is held in a
+    small mutable holder, so signing in or an automatic token renewal is
+    visible through the client object you already hold.
 
     Attributes
     ----------
@@ -72,15 +101,65 @@ class SIClient:
     anon_key : str
         Supabase anon / publishable API key.
     access_token : str or None
-        Authenticated access token (populated after sign-in).
+        Authenticated access token (read from the session).
     refresh_token : str or None
-        Refresh token (populated after sign-in).
+        Refresh token (read from the session).
+    email : str or None
+        Email of the signed-in user, when known.
     """
 
-    supabase_url: str
-    anon_key: str
-    access_token: Optional[str] = None
-    refresh_token: Optional[str] = None
+    __slots__ = ("supabase_url", "anon_key", "_session")
+
+    def __init__(
+        self,
+        supabase_url: str,
+        anon_key: str,
+        access_token: Optional[str] = None,
+        refresh_token: Optional[str] = None,
+        session: Optional[_Session] = None,
+    ):
+        object.__setattr__(self, "supabase_url", supabase_url)
+        object.__setattr__(self, "anon_key", anon_key)
+        if session is None:
+            session = _Session(access_token, refresh_token)
+        object.__setattr__(self, "_session", session)
+
+    def __setattr__(self, name, value):
+        raise AttributeError(
+            f"SIClient is read-only; cannot set {name!r}. "
+            "Use sign_in() to start a session."
+        )
+
+    @property
+    def access_token(self) -> Optional[str]:
+        """The current access token, or ``None`` when signed out."""
+        return self._session.access_token
+
+    @property
+    def refresh_token(self) -> Optional[str]:
+        """The current refresh token, or ``None`` when signed out."""
+        return self._session.refresh_token
+
+    @property
+    def email(self) -> Optional[str]:
+        """Email of the signed-in user, or ``None`` when unknown."""
+        return self._session.email
+
+    def __eq__(self, other):
+        if not isinstance(other, SIClient):
+            return NotImplemented
+        return (
+            self.supabase_url == other.supabase_url
+            and self.anon_key == other.anon_key
+            and self.access_token == other.access_token
+            and self.refresh_token == other.refresh_token
+        )
+
+    __hash__ = None  # mutable session: not hashable
+
+    def __repr__(self) -> str:
+        state = "signed in" if self.access_token else "signed out"
+        return f"SIClient(supabase_url={self.supabase_url!r}, {state})"
 
 
 def client(
@@ -99,7 +178,9 @@ def client(
     For testing or self-hosting, point the package elsewhere with the
     environment variables ``SI_SUPABASE_URL`` and ``SI_SUPABASE_ANON_KEY``, or
     pass the arguments directly. The 0.2.x names ``SUPABASE_URL`` and
-    ``SUPABASE_ANON_KEY`` are still read, but only when **both** are set.
+    ``SUPABASE_ANON_KEY`` are still read, but only when **both** are set and
+    neither ``SI_`` variable is set: once either ``SI_`` variable is set the
+    legacy pair is ignored completely, so sources are never mixed.
 
     Parameters
     ----------
@@ -149,24 +230,38 @@ def client(
     )
 
 
+#: The one message for every call that needs an account (B2).
+SIGNED_OUT_MESSAGE = (
+    "This needs a signed-in account. Accounts are free: call sign_up() once, "
+    "then sign_in(client(), email, password)."
+)
+
+
 def _require_auth(cl: SIClient) -> None:
-    """Raise if the client has no access token."""
+    """Raise the B2 message if the client has no access token."""
     if not cl.access_token:
-        raise SIScorecardError(
-            "This function requires an authenticated user. "
-            "Call `sign_in()` first."
-        )
+        raise SIScorecardError(SIGNED_OUT_MESSAGE)
 
 
 def _with_session(
     cl: SIClient,
     access_token: Optional[str] = None,
     refresh_token: Optional[str] = None,
+    expires_in: Optional[float] = None,
+    email: Optional[str] = None,
 ) -> SIClient:
-    """Return a new client carrying the given session tokens."""
-    return client(
-        supabase_url=cl.supabase_url,
-        anon_key=cl.anon_key,
-        access_token=access_token,
-        refresh_token=refresh_token,
-    )
+    """Store the given session in the client's own session holder.
+
+    The holder is shared, so the caller's client object sees the new tokens.
+    Returns *cl* itself.
+    """
+    sess = cl._session
+    sess.access_token = access_token
+    sess.refresh_token = refresh_token
+    try:
+        sess.expires_at = time.time() + float(expires_in) if expires_in else None
+    except (TypeError, ValueError):
+        sess.expires_at = None
+    if email:
+        sess.email = email
+    return cl

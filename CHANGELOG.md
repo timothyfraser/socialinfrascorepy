@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+- Errors (B1): `SIScorecardError` shows the server's message (`message`, then
+  `msg`, `error_description`, `error`), never raw JSON. It carries `.status`
+  (same as `.status_code`) and `.retry_at` (an aware UTC datetime, or `None`).
+  A fair-use refusal now ends "Try again after <local time>."
+- Signed out versus signed in (B2): reads work signed out with the publishable
+  key and use your token once you sign in. Calls that need an account fail
+  before any network call with one message: "This needs a signed-in account.
+  Accounts are free: call sign_up() once, then sign_in(client(), email,
+  password)."
+- Sessions (B6): `SIClient` holds a mutable session. `sign_in()` signs in the
+  client you pass (and returns that same object), and a token with under 60
+  seconds left is renewed automatically, visible on your own client. A failed
+  renewal tells you to call `sign_in()` again. `SIClient` is no longer a
+  dataclass (still read-only: `access_token` and `refresh_token` are properties).
+- Reliability (B7): reads retry twice (3 tries, 1 s apart) on a connection
+  failure or a 502, 503 or 504 reply; never on a timeout, 429, or other
+  statuses, and never for sign-in, sign-up, reset or renewal. 60 s time limit.
+- Accounts (B8): `sign_up()` sends `data.display_name` (it sent the ignored
+  `options.data` before), reads the session from the top level of the reply, and
+  when the project wants email confirmation it returns normally with a message
+  "Check your email to confirm your account, then call sign_in()."
+  `send_password_reset(client, email=None)` works signed out when you pass
+  `email`; with none it uses the signed-in user's address.
+- Settings (B10): when either `SI_SUPABASE_URL` or `SI_SUPABASE_ANON_KEY` is set,
+  the legacy `SUPABASE_URL` / `SUPABASE_ANON_KEY` pair is ignored completely
+  (sources are never mixed).
 - Settings: `client()` reads its address and key in this order: the
   argument; then `SI_SUPABASE_URL` / `SI_SUPABASE_ANON_KEY`; then the 0.2.x
   names `SUPABASE_URL` + `SUPABASE_ANON_KEY`, but only when **both** are set
@@ -15,13 +41,28 @@
 - The package runs in the browser under Pyodide: on import it calls
   `pyodide_http.patch_all()` when `pyodide-http` is installed
   (`micropip.install("pyodide-http")`). `pyodide-http` is not a dependency.
-- `get_themes()` and `get_theme_keywords()` are internal now (`_get_themes()`,
-  `_get_theme_keywords()`), removed from `__all__` and from the reference docs.
-  The old names remain for one release as aliases that emit `DeprecationWarning`.
-- `submit_request()` no longer documents `sites_grid_sqkm` or `n_keywords`.
-  Both are still accepted via `**kwargs` and ignored with a warning. Because
-  `n_keywords` used to be the third positional parameter, pass `name` and the
-  rest by keyword.
+- B9, removed: `get_themes()` and `get_theme_keywords()` are internal only
+  (`_get_themes()`, `_get_theme_keywords()`); no deprecated aliases are left.
+- B9, removed: `get_boundary_by_osm_id()` and every `osm_id` argument
+  (`get_scorecard(client, location_id, ...)` now takes only a `location_id`).
+  Use `search_locations()` to find a `location_id`, then
+  `get_boundary_by_location_id()`. The `osm_id` column of boundaries stays.
+- B9, removed: `get_subscription()` (accounts are free; there are no tiers).
+  `get_remaining_queries()` shows your limits and use.
+- B9, removed: `submit_request()` no longer takes `theme_ids`, `n_keywords`
+  or `sites_grid_sqkm` (and no `**kwargs`); none of them is sent.
+- B3: `get_sites(client, location_id, limit=None)` returns every site by
+  reading pages of 1,000 (`limit=None`), or the first `limit` sites. It reads
+  the `sites` table directly, ordered by `id`, instead of the old
+  `fn_get_sites_by_location_id` call that capped at 1,000 random rows.
+- B4: `get_sites()` returns `longitude` and `latitude` columns (no
+  `geometry`); boundary functions return `geometry` as a GeoJSON string
+  instead of hex WKB. `submit_request(geometry=)` accepts that string.
+  `get_scorecard()` does not ask for GeoJSON (the server refuses it).
+- B5: `search_locations()` and `get_boundary_by_place_name()` find Los
+  Angeles, New York (also "New York City"), Oklahoma City and Berkeley, which
+  the database stores under other names, by id. Official places are listed
+  before places users drew (ids starting `USR`).
 - Sites are described as coming from Overture Maps open data throughout the docs.
 - Compiled `.pyc` files are no longer tracked; `.gitignore` covers them.
 

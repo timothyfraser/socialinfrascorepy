@@ -1,13 +1,12 @@
-"""Theme and keyword lookup (internal).
+"""Theme and keyword lookup (internal only).
 
 The keyword-theme lookups date from the original keyword-search ingestion
 pipeline.  Sites now come from Overture Maps open data, so these are internal
-helpers.  The old public names remain for one release as deprecated aliases.
+helpers.  They are not public and have no deprecated aliases.
 """
 
 from __future__ import annotations
 
-import warnings
 from typing import Optional, Sequence, Union
 
 import pandas as pd
@@ -27,7 +26,9 @@ def _get_themes(client: SIClient) -> pd.DataFrame:
     pandas.DataFrame
         Columns ``theme`` (int) and ``type`` (str).
     """
-    data = perform(client, "/rest/v1/rpc/fn_get_themes", json={})
+    data = perform(
+        client, "/rest/v1/rpc/fn_get_themes", json={}, auth=False, retry=True
+    )
     return _as_dataframe(data)
 
 
@@ -65,40 +66,7 @@ def _get_theme_keywords(
         client,
         "/rest/v1/rpc/fn_get_theme_keywords",
         json={"p_theme_ids": theme_ids_csv},
+        auth=False,
+        retry=True,
     )
     return _as_dataframe(data)
-
-
-def get_themes(client: SIClient) -> pd.DataFrame:
-    """Deprecated alias of an internal helper.
-
-    .. deprecated:: 0.3.0
-        ``get_themes()`` is no longer part of the public API and will be
-        removed in the next release.
-    """
-    warnings.warn(
-        "`get_themes()` is deprecated and will be removed in the next "
-        "release; it is no longer part of the public API.",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    return _get_themes(client)
-
-
-def get_theme_keywords(
-    client: SIClient,
-    theme_ids: Optional[Union[Sequence[int], str]] = None,
-) -> pd.DataFrame:
-    """Deprecated alias of an internal helper.
-
-    .. deprecated:: 0.3.0
-        ``get_theme_keywords()`` is no longer part of the public API and will
-        be removed in the next release.
-    """
-    warnings.warn(
-        "`get_theme_keywords()` is deprecated and will be removed in the "
-        "next release; it is no longer part of the public API.",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    return _get_theme_keywords(client, theme_ids)

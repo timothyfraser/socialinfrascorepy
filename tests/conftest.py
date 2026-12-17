@@ -26,6 +26,10 @@ class FakeTransport:
     def reply(self, status=200, payload=None, text=None):
         self.queue.append(make_response(status, payload, text))
 
+    def fail(self, exc):
+        """Queue an exception: the next call raises it (call sequences)."""
+        self.queue.append(exc)
+
     @property
     def last(self):
         return self.calls[-1]
@@ -34,11 +38,20 @@ class FakeTransport:
         self.calls.append({"method": method, "url": url, **kwargs})
         if self.error is not None:
             raise self.error
-        return self.queue.pop(0) if self.queue else make_response(200, [])
+        if not self.queue:
+            return make_response(200, [])
+        item = self.queue.pop(0)
+        if isinstance(item, BaseException):
+            raise item
+        return item
 
 
 @pytest.fixture
 def http(monkeypatch):
+    from socialinfrascorepy import _http
+
+    # Retried reads must not sleep in tests.
+    monkeypatch.setattr(_http, "RETRY_PAUSE", 0)
     fake = FakeTransport()
 
     def request(session, method, url, **kwargs):

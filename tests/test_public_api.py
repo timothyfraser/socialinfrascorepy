@@ -13,7 +13,6 @@ def test_public_api_symbols_present():
         "send_password_reset",
         "delete_account",
         "search_locations",
-        "get_boundary_by_osm_id",
         "get_boundary_by_location_id",
         "get_boundary_by_area_id",
         "get_boundary_by_place_name",
@@ -22,17 +21,24 @@ def test_public_api_symbols_present():
         "submit_request",
         "get_request_status",
         "get_requests",
-        "get_subscription",
         "get_usage",
         "get_remaining_queries",
     }
     assert set(si.__all__) == expected
+    assert len(si.__all__) == len(expected)
 
 
 def test_removed_symbols_absent():
     # Accounts are free; there are no subscription tiers to change.
-    assert "change_subscription" not in si.__all__
-    assert not hasattr(si, "change_subscription")
+    for name in (
+        "change_subscription",
+        "get_subscription",
+        "get_boundary_by_osm_id",
+        "get_themes",
+        "get_theme_keywords",
+    ):
+        assert name not in si.__all__
+        assert not hasattr(si, name), name
 
 
 def test_version_is_current():
@@ -44,14 +50,13 @@ def test_function_signatures_match_contract():
         "client": ["supabase_url", "anon_key", "access_token", "refresh_token"],
         "sign_up": ["client", "email", "password", "name"],
         "sign_in": ["client", "email", "password"],
-        "send_password_reset": ["client"],
+        "send_password_reset": ["client", "email"],
         "delete_account": ["client"],
         "search_locations": ["client", "query", "country", "state", "limit"],
-        "get_boundary_by_osm_id": ["client", "osm_id"],
         "get_boundary_by_location_id": ["client", "location_id"],
         "get_boundary_by_area_id": ["client", "area_id"],
         "get_boundary_by_place_name": ["client", "query", "country", "state"],
-        "get_scorecard": ["client", "osm_id", "location_id", "limit", "offset"],
+        "get_scorecard": ["client", "location_id", "limit", "offset"],
         "get_sites": ["client", "location_id", "limit"],
         "submit_request": [
             "client",
@@ -61,12 +66,9 @@ def test_function_signatures_match_contract():
             "place_name",
             "country",
             "state",
-            "theme_ids",
-            "kwargs",
         ],
         "get_request_status": ["client", "request_id"],
         "get_requests": ["client", "limit", "offset"],
-        "get_subscription": ["client"],
         "get_usage": ["client", "start_date", "end_date"],
         "get_remaining_queries": ["client"],
     }
@@ -79,6 +81,8 @@ def test_function_signatures_match_contract():
 def test_google_era_helpers_are_not_public():
     assert "get_themes" not in si.__all__
     assert "get_theme_keywords" not in si.__all__
+    assert not hasattr(si._themes, "get_themes")
+    assert not hasattr(si._themes, "get_theme_keywords")
     assert callable(si._themes._get_themes)
     assert callable(si._themes._get_theme_keywords)
 

@@ -143,6 +143,38 @@ def test_b10_both_legacy_variables_together_are_used(monkeypatch):
     assert (c.supabase_url, c.anon_key) == ("https://legacy.example.com", "legacy-key")
 
 
+def test_b10_one_si_variable_makes_legacy_pair_ignored_completely(monkeypatch):
+    monkeypatch.setenv("SI_SUPABASE_URL", "https://si.example.com")
+    monkeypatch.setenv("SUPABASE_URL", "https://legacy.example.com")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "legacy-key")
+    c = si.client()
+    # URL from SI_, key NOT taken from the legacy pair: the built-in key.
+    assert (c.supabase_url, c.anon_key) == ("https://si.example.com", PUBLIC_KEY)
+
+    monkeypatch.delenv("SI_SUPABASE_URL")
+    monkeypatch.setenv("SI_SUPABASE_ANON_KEY", "si-key")
+    c = si.client()
+    assert (c.supabase_url, c.anon_key) == (PUBLIC_URL, "si-key")
+
+
+def test_client_token_arguments_and_shared_session():
+    c = si.client("https://demo.supabase.co", "k", access_token="a", refresh_token="r")
+    assert (c.access_token, c.refresh_token) == ("a", "r")
+    c2 = si.client()
+    assert c2.access_token is None and c2.refresh_token is None
+    c2._session.access_token = "later"  # what sign_in / renewal do
+    assert c2.access_token == "later"
+    with pytest.raises(AttributeError):
+        c2.access_token = "x"
+
+
+def test_error_carries_status_and_retry_at_defaults():
+    err = si.SIScorecardError("x", status_code=418)
+    assert err.status == err.status_code == 418
+    assert err.retry_at is None
+    assert si.SIScorecardError("y").status is None
+
+
 def test_b10_argument_beats_every_variable(monkeypatch):
     monkeypatch.setenv("SI_SUPABASE_URL", "https://si.example.com")
     monkeypatch.setenv("SI_SUPABASE_ANON_KEY", "si-key")

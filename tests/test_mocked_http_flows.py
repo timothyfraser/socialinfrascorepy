@@ -1,5 +1,3 @@
-import warnings
-
 import pytest
 
 import pandas as pd
@@ -48,14 +46,15 @@ def test_get_request_status_uses_expected_query(http):
 GEOM = {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]}
 
 
-def test_submit_request_serializes_theme_ids(http):
+def test_submit_request_posts_geometry_without_theme_ids(http):
     http.reply(200, {"request": {"id": "req-2"}})
 
     authed = si.client(URL, "anon", access_token="token")
-    result = si.submit_request(authed, geometry=GEOM, theme_ids=[1, 3, 4])
+    result = si.submit_request(authed, geometry=GEOM, name="n")
 
     assert http.last["url"].endswith("/rest/v1/rpc/fn_submit_request")
-    assert http.last["json"]["p_theme_ids"] == "1,3,4"
+    assert http.last["json"]["p_geometry_geojson"] == GEOM
+    assert "p_theme_ids" not in http.last["json"]
     assert result["request"]["id"] == "req-2"
 
 
@@ -195,25 +194,11 @@ def test_get_remaining_queries_requires_sign_in(http):
     assert http.calls == []
 
 
-def test_submit_request_does_not_send_retired_params(http):
-    http.reply(200, {"request": {"id": "req-3"}})
+@pytest.mark.parametrize("arg", ["sites_grid_sqkm", "n_keywords", "theme_ids", "bogus"])
+def test_submit_request_rejects_removed_and_unknown_kwargs(http, arg):
     authed = si.client(URL, "anon", access_token="token")
-
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        si.submit_request(authed, geometry=GEOM, sites_grid_sqkm=2, n_keywords=9)
-
-    payload = http.last["json"]
-    assert "p_sites_grid_sqkm" not in payload
-    assert "p_n_keywords" not in payload
-    msgs = " ".join(str(w.message) for w in caught)
-    assert "sites_grid_sqkm" in msgs and "n_keywords" in msgs and "ignored" in msgs
-
-
-def test_submit_request_rejects_unknown_kwargs(http):
-    authed = si.client(URL, "anon", access_token="token")
-    with pytest.raises(TypeError, match="bogus"):
-        si.submit_request(authed, geometry=GEOM, bogus=1)
+    with pytest.raises(TypeError, match=arg):
+        si.submit_request(authed, geometry=GEOM, **{arg: 1})
     assert http.calls == []
 
 
@@ -223,22 +208,13 @@ def test_submit_request_requires_sign_in(http):
     assert http.calls == []
 
 
-def test_deprecated_theme_aliases_warn_and_still_work(http):
+def test_internal_theme_helpers_still_work(http):
+    from socialinfrascorepy import _themes
+
     http.reply(200, [{"theme": 1, "type": "Park"}])
     cli = si.client(URL, "anon")
-    with pytest.warns(DeprecationWarning, match="get_themes"):
-        df = si.get_themes(cli)
-    assert len(df) == 1
+    assert len(_themes._get_themes(cli)) == 1
 
     http.reply(200, [{"theme": 1, "type": "Park", "term": "park"}])
-    with pytest.warns(DeprecationWarning, match="get_theme_keywords"):
-        si.get_theme_keywords(cli, theme_ids=[1])
+    _themes._get_theme_keywords(cli, theme_ids=[1])
     assert http.last["json"] == {"p_theme_ids": "1"}
-
-
-def test_get_sites_posts_location_id(http):
-    http.reply(200, [{"source": "overture"}])
-    authed = si.client(URL, "anon", access_token="token")
-    df = si.get_sites(authed, "42", limit=10)
-    assert http.last["json"] == {"p_location_id": "42", "p_limit": 10}
-    assert df.iloc[0]["source"] == "overture"
