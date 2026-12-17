@@ -20,7 +20,8 @@ city, scoring a new area, or an error from the package.
 1. **Only want to look at a scored place?** Send them to the website map. Nothing to install.
 2. **Want published scores, cities or sites in code, with no account?** Load
    [`si-rest-api`](../si-rest-api/SKILL.md). No package, no key.
-3. **Want to score a new area, or need account features?** Use this package. Pick the row below.
+3. **Want to read places, scorecards or sites in Python (no account), score a new area, or use account
+   features?** Use this package. Pick the row below.
 4. **Got an error, or a request waits too long?** Load [`si-troubleshoot`](../si-troubleshoot/SKILL.md).
 
 ## Route the request
@@ -28,8 +29,8 @@ city, scoring a new area, or an error from the package.
 | The user says something like | Load |
 |---|---|
 | "install", "make a client", "sign up", "sign in", "reset my password", "delete my account" | [`si-get-started`](../si-get-started/SKILL.md) |
-| "find Ithaca", "boundary for this OSM id", "which place is this" | [`si-find-place`](../si-find-place/SKILL.md) |
-| "score this area", "draw a polygon", "which themes", "is it done yet" | [`si-score-area`](../si-score-area/SKILL.md) |
+| "find Ithaca", "boundary for this place", "which place is this" | [`si-find-place`](../si-find-place/SKILL.md) |
+| "score this area", "draw a polygon", "is it done yet" | [`si-score-area`](../si-score-area/SKILL.md) |
 | "the grade", "density, diversity, dispersion", "sites by type" | [`si-get-results`](../si-get-results/SKILL.md) |
 | "no account", "just the data", "curl", "an API" | [`si-rest-api`](../si-rest-api/SKILL.md) |
 | "401", "429", "too many requests", "how many requests do I have left" | [`si-troubleshoot`](../si-troubleshoot/SKILL.md) |
@@ -42,5 +43,5 @@ city, scoring a new area, or an error from the package.
 
 ## Rules
 
-Never invent a function, argument, route or limit. Limits come from the live `GET /meta`. The full list is in
+Never invent a function, argument, route or limit. Fair-use limits come from `get_remaining_queries()` or the live `GET /meta`. The full list is in
 [`CLAUDE.md`](../../../CLAUDE.md#rules).

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "socialinfrascorepy"
-version = "0.2.1"
+version = "0.3.0.dev0"
 description = "Python client for the Social Infrastructure Scorecard."
 readme = "README.md"
 license = {file = "LICENSE"}

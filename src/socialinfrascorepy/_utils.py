@@ -2,14 +2,73 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+import re
+from datetime import datetime, timezone
+from typing import Any, Dict, Mapping, Optional
 
 import pandas as pd
-import requests as _requests
 
 
 class SIScorecardError(Exception):
-    """Raised when a Supabase API call returns an error."""
+    """Raised when a Supabase API call returns an error.
+
+    Attributes
+    ----------
+    status : int or None
+        HTTP status code of the failing response, when there was one.
+    status_code : int or None
+        The same value as ``status`` (kept for 0.2.x code).
+    retry_at : datetime.datetime or None
+        For a fair-use refusal (HTTP 429): the timezone-aware UTC time after
+        which the call may be tried again.
+
+    Examples
+    --------
+    >>> try:
+    ...     si.get_usage(si.client())
+    ... except si.SIScorecardError as err:
+    ...     print(err.status)
+    """
+
+    def __init__(
+        self,
+        message: str = "",
+        status_code: Optional[int] = None,
+        retry_at: Optional[datetime] = None,
+    ):
+        super().__init__(message)
+        self.status = status_code
+        self.status_code = status_code
+        self.retry_at = retry_at
+
+
+_RETRY_AT = re.compile(r"retry_at=\s*([0-9][0-9T:.+\-Z]*)")
+
+
+def _parse_retry_at(hint: Any) -> Optional[datetime]:
+    """Read ``retry_at=<ISO UTC time>`` from an error ``hint``.
+
+    Returns an aware ``datetime`` or ``None`` when the hint has no usable time.
+    """
+    if not isinstance(hint, str):
+        return None
+    found = _RETRY_AT.search(hint)
+    if not found:
+        return None
+    text = found.group(1).rstrip(".:")
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    # Python < 3.11 accepts only 3 or 6 fractional digits.
+    text = re.sub(
+        r"\.(\d+)", lambda m: "." + (m.group(1) + "000000")[:6], text, count=1
+    )
+    try:
+        when = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return when
 
 
 def _clamp_limit(limit: Any, max_limit: int = 1000) -> int:
@@ -26,7 +85,8 @@ def _clamp_limit(limit: Any, max_limit: int = 1000) -> int:
 def _add_common_headers(
     client: Any,
     *,
-    use_auth: bool = False,
+    use_anon: bool = False,
+    extra: Optional[Mapping[str, str]] = None,
 ) -> Dict[str, str]:
     """Build the headers dict used by every Supabase request.
 
@@ -34,10 +94,12 @@ def _add_common_headers(
     ----------
     client : SIClient
         Active client object.
-    use_auth : bool
-        If ``True`` and the client carries an access token, send that
-        token as the ``Authorization`` bearer; otherwise fall back to
-        the anon key.
+    use_anon : bool
+        If ``True`` the publishable key is the bearer even when the client
+        holds a token (sign-in, sign-up, renewal). Otherwise the user's access
+        token is the bearer when there is one, else the publishable key.
+    extra : mapping, optional
+        Headers merged over the defaults.
 
     Returns
     -------
@@ -48,20 +110,29 @@ def _add_common_headers(
         "apikey": client.anon_key,
         "Content-Type": "application/json",
     }
-    if use_auth and client.access_token:
-        headers["Authorization"] = f"Bearer {client.access_token}"
-    else:
-        headers["Authorization"] = f"Bearer {client.anon_key}"
+    token = None if use_anon else client.access_token
+    headers["Authorization"] = f"Bearer {token or client.anon_key}"
+    if extra:
+        headers.update({str(k): str(v) for k, v in extra.items()})
     return headers
 
 
-def _parse_response(resp: _requests.Response) -> Any:
+def _error_message(body: Mapping[str, Any]) -> str:
+    """Pick the message from an error body: message, msg, error_description, error."""
+    for key in ("message", "msg", "error_description", "error"):
+        value = body.get(key)
+        if value:
+            return str(value)
+    return ""
+
+
+def _parse_response(resp: Any) -> Any:
     """Decode a Supabase response, raising on HTTP errors.
 
     Parameters
     ----------
-    resp : requests.Response
-        The raw HTTP response.
+    resp : Response
+        The raw HTTP response from :func:`socialinfrascorepy._http.perform`.
 
     Returns
     -------
@@ -78,13 +149,17 @@ def _parse_response(resp: _requests.Response) -> Any:
             body = resp.json()
         except ValueError:
             body = {}
-        msg = (
-            body.get("message")
-            or body.get("error")
-            or resp.text
-            or f"HTTP {resp.status_code}"
+        if not isinstance(body, dict):
+            body = {}
+        # PostgREST uses "message"; GoTrue uses "msg" / "error_description".
+        msg = _error_message(body) or resp.text or f"HTTP {resp.status_code}"
+        retry_at = _parse_retry_at(body.get("hint"))
+        if retry_at is not None:
+            local = retry_at.astimezone().strftime("%Y-%m-%d %H:%M %Z").strip()
+            msg = f"{msg.rstrip()} Try again after {local}."
+        raise SIScorecardError(
+            str(msg), status_code=resp.status_code, retry_at=retry_at
         )
-        raise SIScorecardError(msg)
 
     if not resp.text:
         return []

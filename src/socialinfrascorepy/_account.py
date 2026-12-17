@@ -1,51 +1,14 @@
-"""Account, subscription, and usage functions."""
+"""Account usage and fair-use functions (these need a signed-in client)."""
 
 from __future__ import annotations
 
 from typing import Any, Optional
 
 import pandas as pd
-import requests as _requests
 
-from socialinfrascorepy._client import SIClient, _require_auth
-from socialinfrascorepy._utils import (
-    SIScorecardError,
-    _add_common_headers,
-    _as_dataframe,
-    _parse_response,
-)
-
-
-def get_subscription(client: SIClient) -> pd.DataFrame:
-    """Get current subscription profile.
-
-    Parameters
-    ----------
-    client : SIClient
-        A client from :func:`~socialinfrascorepy.client` authenticated
-        with :func:`~socialinfrascorepy.sign_in`.
-
-    Returns
-    -------
-    pandas.DataFrame
-        A single-row DataFrame with the user's profile including
-        subscription tier.
-
-    Examples
-    --------
-    >>> profile = si.get_subscription(authed)
-    """
-    _require_auth(client)
-
-    resp = _requests.get(
-        f"{client.supabase_url}/rest/v1/profiles",
-        headers=_add_common_headers(client, use_auth=True),
-        params={
-            "select": "id,display_name,role,subscription_tier,created_at,updated_at",
-            "limit": 1,
-        },
-    )
-    return _as_dataframe(_parse_response(resp))
+from socialinfrascorepy._client import SIClient
+from socialinfrascorepy._http import perform
+from socialinfrascorepy._utils import _as_dataframe
 
 
 def get_usage(
@@ -53,13 +16,17 @@ def get_usage(
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
 ) -> pd.DataFrame:
-    """Get usage summary for a date range.
+    """Get your usage of scoring requests for a date range.
+
+    Needs a signed-in client (a free account). Use
+    :func:`get_remaining_queries` to see what is left under the fair-use
+    limits right now.
 
     Parameters
     ----------
     client : SIClient
-        A client from :func:`~socialinfrascorepy.client` authenticated
-        with :func:`~socialinfrascorepy.sign_in`.
+        A client from :func:`~socialinfrascorepy.client` signed in with
+        :func:`~socialinfrascorepy.sign_in`.
     start_date : str, optional
         Start date in ``YYYY-MM-DD`` format.
     end_date : str, optional
@@ -68,14 +35,15 @@ def get_usage(
     Returns
     -------
     pandas.DataFrame
-        Usage metrics from ``fn_get_user_usage``.
+        Your usage for the date range, as reported by the server (one row
+        per summary). Empty when there is no usage in the range.
 
     Examples
     --------
-    >>> usage = si.get_usage(authed, start_date="2025-01-01")
+    >>> cli = si.client()
+    >>> auth = si.sign_in(cli, "you@example.com", "your-password")  # doctest: +SKIP
+    >>> usage = si.get_usage(cli, start_date="2025-01-01")  # doctest: +SKIP
     """
-    _require_auth(client)
-
     start_val = (
         str(start_date).strip()
         if start_date and str(start_date).strip()
@@ -87,12 +55,14 @@ def get_usage(
         else None
     )
 
-    resp = _requests.post(
-        f"{client.supabase_url}/rest/v1/rpc/fn_get_user_usage",
-        headers=_add_common_headers(client, use_auth=True),
+    data = perform(
+        client,
+        "/rest/v1/rpc/fn_get_user_usage",
         json={"p_start_date": start_val, "p_end_date": end_val},
+        auth=True,
+        retry=True,
     )
-    return _as_dataframe(_parse_response(resp))
+    return _as_dataframe(data)
 
 
 #: Output columns of :func:`get_remaining_queries`, in order.
@@ -219,11 +189,10 @@ def get_remaining_queries(client: SIClient) -> pd.DataFrame:
 
     The Social Infrastructure Scorecard is free. Each account gets
     rolling fair-use limits so the shared compute stays available to
-    everyone. On the free tier these are:
-
-    - 200 requests per day and 30 requests per hour;
-    - 50,000 km² of drawn area per day and 15,000 km² per hour;
-    - 3 requests running at once (further requests wait in a queue).
+    everyone. The limits cover the number of requests (per hour and per
+    day), the drawn area (km²), and how many requests run at once
+    (further requests wait in a queue). This function reports each limit,
+    what you have used, and what is left.
 
     The hourly window resets at ``hour_resets_at`` and the daily window
     at ``day_resets_at``. Limits that do not apply to your account
@@ -257,14 +226,16 @@ def get_remaining_queries(client: SIClient) -> pd.DataFrame:
 
     Examples
     --------
-    >>> left = si.get_remaining_queries(authed)
-    >>> left[["per_day", "day_requests", "remaining_today"]]
+    >>> cli = si.client()
+    >>> auth = si.sign_in(cli, "you@example.com", "your-password")  # doctest: +SKIP
+    >>> left = si.get_remaining_queries(cli)  # doctest: +SKIP
+    >>> left[["per_day", "day_requests", "remaining_today"]]  # doctest: +SKIP
     """
-    _require_auth(client)
-
-    resp = _requests.post(
-        f"{client.supabase_url}/rest/v1/rpc/fn_fair_use_status",
-        headers=_add_common_headers(client, use_auth=True),
+    data = perform(
+        client,
+        "/rest/v1/rpc/fn_fair_use_status",
         json={},
+        auth=True,
+        retry=True,
     )
-    return _fair_use_frame(_parse_response(resp))
+    return _fair_use_frame(data)
