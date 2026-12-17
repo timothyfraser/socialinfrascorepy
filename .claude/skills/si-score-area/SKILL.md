@@ -1,6 +1,6 @@
 ---
 name: si-score-area
-description: Use to request a scorecard for a place or a drawn area, pick themes, and wait until the request finishes.
+description: Use to request a scorecard for a place or a drawn area, and wait until the request finishes.
 ---
 
 # si-score-area: ask for a score and wait
@@ -26,17 +26,7 @@ Every call needs the signed-in client from [`si-get-started`](../si-get-started/
    drawn area and the fair-use limits. Do not type a limit from memory. See
    [`si-rest-api`](../si-rest-api/SKILL.md) for the call.
 
-2. **Pick themes.** Read `help(si.get_themes)`, then `help(si.get_theme_keywords)`.
-
-```python
-import socialinfrascorepy as si
-
-themes = si.get_themes(authed)
-print(themes)
-keywords = si.get_theme_keywords(authed, theme_ids=[1, 3, 4])
-```
-
-3. **Submit the request** with a GeoJSON Polygon or MultiPolygon in longitude, latitude order (CRS 4326).
+2. **Submit the request** with a GeoJSON Polygon or MultiPolygon in longitude, latitude order (CRS 4326).
    Read `help(si.submit_request)` for every argument.
 
 ```python
@@ -48,11 +38,11 @@ geom = {
         [-122.32, 47.60],
     ]],
 }
-result = si.submit_request(authed, geometry=geom, theme_ids=[1, 3, 4])
+result = si.submit_request(authed, geometry=geom)
 request_id = result["request"]["id"]
 ```
 
-4. **Wait, politely.** Check no faster than once every 30 seconds. Processing takes a few minutes.
+3. **Wait, politely.** Check no faster than once every 30 seconds. Processing takes a few minutes.
 
 ```python
 import time
@@ -62,12 +52,12 @@ status = si.get_request_status(authed, request_id)
 print(status["status"].iloc[0])
 ```
 
-5. **Repeat step 4 until it ends.** The status moves from `pending` to `processing`, then ends as `success`
+4. **Repeat step 3 until it ends.** The status moves from `pending` to `processing`, then ends as `success`
    or `failed`. On `failed`, print the whole status row to the user and do not resubmit the same area unchanged.
    On `success`, read results with
    [`si-get-results`](../si-get-results/SKILL.md), using `result["location_id"]`.
 
-6. **List past requests.** Read `help(si.get_requests)`.
+5. **List past requests.** Read `help(si.get_requests)`.
 
 ```python
 mine = si.get_requests(authed)

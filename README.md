@@ -14,7 +14,9 @@ View social infrastructure sites (parks, community spaces, places of worship, an
 request scorecards for new areas, and download results for analysis.
 
 > Looking for R? See the companion package,
-> **[`socialinfrascorer`](https://timothyfraser.github.io/scorecard/socialinfrascorer/)**.
+> **[`socialinfrascorer`](https://socialinfrastructure.info/#/packages/r)**.
+
+Documentation: <https://socialinfrastructure.info/#/packages/py>.
 
 ----
 
@@ -33,14 +35,13 @@ pip install "socialinfrascorepy[geo] @ git+https://github.com/timothyfraser/soci
 ## Quick start
 
 ```python
-import os
 import socialinfrascorepy as si
 
 # 1. Create a client (no setup needed)
 cli = si.client()
 
 # 2. Sign in
-auth = si.sign_in(cli, os.environ["EMAIL"], os.environ["PASSWORD"])
+auth = si.sign_in(cli, "you@example.com", "your-password")
 authed = auth["client"]
 
 # 3. Look up a neighborhood boundary
@@ -50,7 +51,7 @@ poly = si.get_boundary_by_osm_id(authed, osm_id=5128581)
 scores = si.get_scorecard(authed, osm_id=5128581)
 ```
 
-See the [Getting Started](https://timothyfraser.github.io/scorecard/socialinfrascorepy/get-started.html)
+See the [Getting Started](https://socialinfrastructure.info/#/packages/py)
 guide for a detailed walkthrough.
 
 ## Example query and output
@@ -76,7 +77,6 @@ Expected output (sample):
 |------|-----------|
 | **Auth** | `sign_up()`, `sign_in()`, `send_password_reset()`, `delete_account()` |
 | **Boundaries** | `search_locations()`, `get_boundary_by_osm_id()`, `get_boundary_by_place_name()`, ... |
-| **Themes** | `get_themes()`, `get_theme_keywords()` |
 | **Requests** | `submit_request()`, `get_request_status()`, `get_requests()` |
 | **Scorecard** | `get_scorecard()`, `get_sites()` |
 | **Account** | `get_subscription()`, `get_usage()`, `get_remaining_queries()` |
@@ -86,13 +86,16 @@ Expected output (sample):
 ## Environment variables (optional)
 
 No setup is needed: `client()` points at the public scorecard project by
-default. These variables only override it. Precedence: the argument, then the
-environment variable, then the default.
+default. These variables only override it. Precedence: the argument, then
+`SI_SUPABASE_URL` / `SI_SUPABASE_ANON_KEY`, then `SUPABASE_URL` +
+`SUPABASE_ANON_KEY` (only when both are set), then the default.
 
 | Variable | Required | Purpose |
 |----------|----------|---------|
-| `SUPABASE_URL` | No | Override the Supabase project URL |
-| `SUPABASE_ANON_KEY` | No | Override the Supabase publishable key |
+| `SI_SUPABASE_URL` | No | Override the Supabase project URL |
+| `SI_SUPABASE_ANON_KEY` | No | Override the Supabase publishable key |
+| `SUPABASE_URL` | No | 0.2.x name; read only together with `SUPABASE_ANON_KEY` |
+| `SUPABASE_ANON_KEY` | No | 0.2.x name; read only together with `SUPABASE_URL` |
 
 ## Citation
 

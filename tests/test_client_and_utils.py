@@ -3,6 +3,24 @@ import pytest
 import socialinfrascorepy as si
 from socialinfrascorepy._utils import _as_dataframe, _clamp_limit
 
+_SETTING_VARS = (
+    "SI_SUPABASE_URL",
+    "SI_SUPABASE_ANON_KEY",
+    "SUPABASE_URL",
+    "SUPABASE_ANON_KEY",
+)
+
+
+@pytest.fixture(autouse=True)
+def _clean_settings_env(monkeypatch):
+    """Start every test with none of the settings variables set.
+
+    Developers often have ``SUPABASE_URL`` / ``SUPABASE_ANON_KEY`` set for
+    other projects; they must not leak into these tests.
+    """
+    for name in _SETTING_VARS:
+        monkeypatch.delenv(name, raising=False)
+
 
 def test_client_strips_url_and_requires_strings():
     c = si.client("https://demo.supabase.co///", "anon-key")
@@ -16,9 +34,6 @@ def test_client_strips_url_and_requires_strings():
 
 def test_client_defaults_and_precedence(monkeypatch):
     from socialinfrascorepy._client import DEFAULT_ANON_KEY, DEFAULT_SUPABASE_URL
-
-    monkeypatch.delenv("SUPABASE_URL", raising=False)
-    monkeypatch.delenv("SUPABASE_ANON_KEY", raising=False)
 
     c = si.client()
     assert c.supabase_url == DEFAULT_SUPABASE_URL
@@ -51,3 +66,87 @@ def test_as_dataframe_shapes():
 
     df_list = _as_dataframe([{"a": 1}, {"a": 2}])
     assert list(df_list["a"]) == [1, 2]
+
+
+PUBLIC_URL = "https://annuvayiqynyksnzkpoy.supabase.co"
+PUBLIC_KEY = "sb_publishable_SS0DtvFh990Zcj-6q7t4nw_VRdCF_Vb"
+
+
+def test_client_defaults_to_public_project():
+    c = si.client()
+    assert c.supabase_url == PUBLIC_URL
+    assert c.anon_key == PUBLIC_KEY
+    assert c.access_token is None
+
+
+def test_client_env_vars_override_defaults(monkeypatch):
+    monkeypatch.setenv("SI_SUPABASE_URL", "https://self-hosted.example.com/")
+    monkeypatch.setenv("SI_SUPABASE_ANON_KEY", "env-key")
+    c = si.client()
+    assert c.supabase_url == "https://self-hosted.example.com"
+    assert c.anon_key == "env-key"
+
+
+def test_client_empty_env_vars_fall_back_to_defaults(monkeypatch):
+    monkeypatch.setenv("SI_SUPABASE_URL", "")
+    monkeypatch.setenv("SI_SUPABASE_ANON_KEY", "")
+    c = si.client()
+    assert c.supabase_url == PUBLIC_URL
+    assert c.anon_key == PUBLIC_KEY
+
+
+def test_client_explicit_args_beat_env_and_positional_works(monkeypatch):
+    monkeypatch.setenv("SI_SUPABASE_URL", "https://env.example.com")
+    monkeypatch.setenv("SI_SUPABASE_ANON_KEY", "env-key")
+    c = si.client("https://arg.example.com", "arg-key")
+    assert (c.supabase_url, c.anon_key) == ("https://arg.example.com", "arg-key")
+    c = si.client(anon_key="only-key")
+    assert (c.supabase_url, c.anon_key) == ("https://env.example.com", "only-key")
+
+
+# --- B10: settings precedence ---------------------------------------------
+
+
+def test_b10_si_vars_win_over_legacy_pair(monkeypatch):
+    monkeypatch.setenv("SI_SUPABASE_URL", "https://si.example.com")
+    monkeypatch.setenv("SI_SUPABASE_ANON_KEY", "si-key")
+    monkeypatch.setenv("SUPABASE_URL", "https://legacy.example.com")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "legacy-key")
+    c = si.client()
+    assert (c.supabase_url, c.anon_key) == ("https://si.example.com", "si-key")
+
+
+@pytest.mark.parametrize(
+    "name, value",
+    [
+        ("SUPABASE_URL", "https://other-project.supabase.co"),
+        ("SUPABASE_ANON_KEY", "other-project-key"),
+    ],
+)
+def test_b10_one_legacy_variable_alone_is_ignored(monkeypatch, name, value):
+    monkeypatch.setenv(name, value)
+    c = si.client()
+    assert (c.supabase_url, c.anon_key) == (PUBLIC_URL, PUBLIC_KEY)
+
+
+def test_b10_legacy_variable_alone_with_empty_partner_is_ignored(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://other-project.supabase.co")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "   ")
+    c = si.client()
+    assert (c.supabase_url, c.anon_key) == (PUBLIC_URL, PUBLIC_KEY)
+
+
+def test_b10_both_legacy_variables_together_are_used(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://legacy.example.com/")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "legacy-key")
+    c = si.client()
+    assert (c.supabase_url, c.anon_key) == ("https://legacy.example.com", "legacy-key")
+
+
+def test_b10_argument_beats_every_variable(monkeypatch):
+    monkeypatch.setenv("SI_SUPABASE_URL", "https://si.example.com")
+    monkeypatch.setenv("SI_SUPABASE_ANON_KEY", "si-key")
+    monkeypatch.setenv("SUPABASE_URL", "https://legacy.example.com")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "legacy-key")
+    c = si.client("https://arg.example.com", "arg-key")
+    assert (c.supabase_url, c.anon_key) == ("https://arg.example.com", "arg-key")

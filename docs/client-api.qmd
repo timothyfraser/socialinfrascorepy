@@ -13,10 +13,14 @@ default. These variables only override the default.
 
 | Variable | Required | Purpose |
 |----------|----------|---------|
-| `SUPABASE_URL` | No | Override the Supabase project URL |
-| `SUPABASE_ANON_KEY` | No | Override the Supabase publishable key |
+| `SI_SUPABASE_URL` | No | Override the Supabase project URL |
+| `SI_SUPABASE_ANON_KEY` | No | Override the Supabase publishable key |
+| `SUPABASE_URL` | No | 0.2.x name; read only together with `SUPABASE_ANON_KEY` |
+| `SUPABASE_ANON_KEY` | No | 0.2.x name; read only together with `SUPABASE_URL` |
 
-Precedence: the argument, then the environment variable, then the default.
+Precedence: the argument, then `SI_SUPABASE_URL` / `SI_SUPABASE_ANON_KEY`,
+then `SUPABASE_URL` + `SUPABASE_ANON_KEY` (only when both are set), then the
+default.
 
 **Credentials and safety:** The default key is the public publishable key the
 website ships; row-level security guards the data.  Never expose a
@@ -53,17 +57,6 @@ si.delete_account(client)
 - `delete_account()` calls a server-side RPC that deletes the
   authenticated user.
 
-## Themes and keywords
-
-```python
-si.get_themes(client)
-si.get_theme_keywords(client, theme_ids=None)
-```
-
-- `get_themes()` lists all available social-infrastructure themes.
-- `get_theme_keywords()` returns keywords for selected theme IDs
-  (or all themes when `None`).
-
 ## Polygon lookup
 
 ```python
@@ -91,7 +84,7 @@ si.get_sites(client, location_id, limit=1000)
   within the given location (capped at `limit`).  The DataFrame has one row
   per site, including `name`, `type`, `source_id` and `source_confidence`
   (Overture's 0 to 1 confidence that the place exists; we keep Overture
-  places above 0.90; Google Places sites have none).  A call returns at most
+  places above 0.90; sites from older, non-Overture sources have none).  A call returns at most
   1,000 rows.
 
 ## Request workflow
@@ -100,14 +93,12 @@ si.get_sites(client, location_id, limit=1000)
 si.submit_request(
     client,
     geometry,
-    n_keywords=None,
     name=None,
     display_name=None,
     place_name=None,
     country="US",
     state=None,
     theme_ids=None,
-    sites_grid_sqkm=2,
 )
 
 si.get_request_status(client, request_id)
@@ -119,9 +110,10 @@ si.get_requests(client, limit=100, offset=0)
 - **`geometry`** --- GeoJSON geometry dict or JSON string (Polygon /
   MultiPolygon, CRS 4326).
 - **`theme_ids`** --- list of int or CSV string (e.g. `[1, 3, 4]` or
-  `"1,3,4"`).  Selects keyword groups for site ingestion.
-- **`sites_grid_sqkm`** --- cell size for the ephemeral query grid used
-  during Google Places ingestion (default 2 sq km).
+  `"1,3,4"`).
+- Sites come from Overture Maps open data.  The retired options
+  `sites_grid_sqkm` and `n_keywords` are still accepted but ignored (with a
+  warning).
 
 ## Account and usage
 

@@ -29,7 +29,7 @@ city, scoring a new area, or an error from the package.
 |---|---|
 | "install", "make a client", "sign up", "sign in", "reset my password", "delete my account" | [`si-get-started`](../si-get-started/SKILL.md) |
 | "find Ithaca", "boundary for this OSM id", "which place is this" | [`si-find-place`](../si-find-place/SKILL.md) |
-| "score this area", "draw a polygon", "which themes", "is it done yet" | [`si-score-area`](../si-score-area/SKILL.md) |
+| "score this area", "draw a polygon", "is it done yet" | [`si-score-area`](../si-score-area/SKILL.md) |
 | "the grade", "density, diversity, dispersion", "sites by type" | [`si-get-results`](../si-get-results/SKILL.md) |
 | "no account", "just the data", "curl", "an API" | [`si-rest-api`](../si-rest-api/SKILL.md) |
 | "401", "429", "too many requests", "how many requests do I have left" | [`si-troubleshoot`](../si-troubleshoot/SKILL.md) |

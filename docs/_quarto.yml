@@ -4,6 +4,7 @@ project:
 
 website:
   title: "socialinfrascorepy"
+  site-url: https://socialinfrastructure.info/py/
   description: >
     Python client for the Social Infrastructure Scorecard. Authenticate,
     look up neighborhoods, submit scoring requests, and retrieve results
@@ -67,12 +68,6 @@ quartodoc:
         - get_boundary_by_location_id
         - get_boundary_by_area_id
         - get_boundary_by_place_name
-
-    - title: Themes and Keywords
-      desc: Browse available social-infrastructure themes and keywords.
-      contents:
-        - get_themes
-        - get_theme_keywords
 
     - title: Scorecard and Sites
       desc: Retrieve scorecard results and social-infrastructure sites.
