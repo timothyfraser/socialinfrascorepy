@@ -8,10 +8,11 @@
 
 <img src="docs/icon_py_trimmed.png" align="right" height="300" alt="socialinfrascorepy logo" class="si-home-logo" />
 
-**`socialinfrascorepy`** lets you use the [Social Infrastructure Scorecard](https://github.com/timothyfraser/scorecard)
+**`socialinfrascorepy`** lets you use the [Social Infrastructure Scorecard](https://socialinfrastructure.info/)
 from Python.
-View social infrastructure sites (parks, community spaces, places of worship, and more),
-request scorecards for new areas, and download results for analysis.
+View social infrastructure sites (parks, community spaces, places of worship, and more;
+sites come from Overture Maps), request scorecards for new areas, and download results
+for analysis. Reading needs no account.
 
 > Looking for R? See the companion package,
 > **[`socialinfrascorer`](https://socialinfrastructure.info/#/packages/r)**.
@@ -37,18 +38,18 @@ pip install "socialinfrascorepy[geo] @ git+https://github.com/timothyfraser/soci
 ```python
 import socialinfrascorepy as si
 
-# 1. Create a client (no setup needed)
+# 1. Create a client (no setup, no account)
 cli = si.client()
 
-# 2. Sign in
-auth = si.sign_in(cli, "you@example.com", "your-password")
-authed = auth["client"]
+# 2. Read: find a place, then its boundary, scorecard and sites
+found = si.search_locations(cli, "Ithaca")
+poly = si.get_boundary_by_location_id(cli, "000000000000018")
+scores = si.get_scorecard(cli, location_id="000000000000018")
+sites = si.get_sites(cli, location_id="000000000000018")
 
-# 3. Look up a neighborhood boundary
-poly = si.get_boundary_by_osm_id(authed, osm_id=5128581)
-
-# 4. Get the scorecard
-scores = si.get_scorecard(authed, osm_id=5128581)
+# 3. For scoring requests, sign in (accounts are free; sign_up() once first)
+si.sign_in(cli, "you@example.com", "your-password")
+result = si.submit_request(cli, geometry=poly["geometry"].iloc[0], name="my-area")
 ```
 
 See the [Getting Started](https://socialinfrastructure.info/#/packages/py)
@@ -58,28 +59,26 @@ guide for a detailed walkthrough.
 
 ```python
 boundary = si.get_boundary_by_place_name(
-    authed,
+    cli,
     query="Ithaca",
     state="NY",
 )
 ```
 
-Expected output (sample):
-
-```text
-   location_id   osm_id place_name    county state country  area_km2 geom_type
-0        84217  5128581     Ithaca  Tompkins    NY      US     15.41   Polygon
-```
+`boundary` is a one-row DataFrame with `location_id`, `area_type`, `area_id`,
+`bounds_id`, `name`, `display_name` and `geometry` (a GeoJSON string).
 
 ## Key capabilities
 
 | Area | Functions |
 |------|-----------|
-| **Auth** | `sign_up()`, `sign_in()`, `send_password_reset()`, `delete_account()` |
-| **Boundaries** | `search_locations()`, `get_boundary_by_osm_id()`, `get_boundary_by_place_name()`, ... |
+| **Reads (no account)** | `search_locations()`, `get_boundary_by_location_id()`, `get_boundary_by_area_id()`, `get_boundary_by_place_name()`, `get_scorecard()`, `get_sites()` |
+| **Auth** | `sign_up()`, `sign_in()`, `send_password_reset()`, `delete_account()` (cannot be undone) |
 | **Requests** | `submit_request()`, `get_request_status()`, `get_requests()` |
-| **Scorecard** | `get_scorecard()`, `get_sites()` |
-| **Account** | `get_subscription()`, `get_usage()`, `get_remaining_queries()` |
+| **Fair use** | `get_usage()`, `get_remaining_queries()` |
+
+Errors raise `SIScorecardError` with the server's message, `.status` and
+`.retry_at`; over a fair-use limit the message says when to try again.
 
 ---
 

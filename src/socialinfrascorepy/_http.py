@@ -188,7 +188,7 @@ def perform(
         user's access token when the client holds one (renewed first when it
         has under 60 seconds left), otherwise the publishable key.
     path : str
-        Path under the project URL, e.g. ``"/rest/v1/rpc/fn_get_themes"``.
+        Path under the project URL, e.g. ``"/rest/v1/rpc/fn_scorecard_result_by_location_id"``.
     method : str, default ``"POST"``
         HTTP verb.
     json : object, optional
@@ -223,8 +223,10 @@ def perform(
     Examples
     --------
     >>> from socialinfrascorepy import _http
-    >>> rows = _http.perform(si.client(), "/rest/v1/rpc/fn_get_themes",
-    ...                      json={}, retry=True)  # doctest: +SKIP
+    >>> rows = _http.perform(
+    ...     si.client(), "/rest/v1/rpc/fn_scorecard_result_by_location_id",
+    ...     json={"p_location_id": "000000000000018", "p_limit": 5, "p_offset": 0},
+    ...     retry=True)  # doctest: +SKIP
     """
     if auth:
         _require_auth(client)

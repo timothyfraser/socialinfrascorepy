@@ -21,8 +21,8 @@ def get_scorecard(
 ) -> pd.DataFrame:
     """Get scorecard results for a location.
 
-    No sign-in is needed. (The old ``osm_id`` argument is gone: find the
-    ``location_id`` with :func:`search_locations`.)
+    No sign-in is needed. Find the ``location_id`` with
+    :func:`search_locations`.
 
     Parameters
     ----------
@@ -49,7 +49,7 @@ def get_scorecard(
     Examples
     --------
     >>> cli = si.client()
-    >>> scores = si.get_scorecard(cli, location_id="000000000000020")
+    >>> scores = si.get_scorecard(cli, location_id="000000000000018")  # Ithaca
     """
     if location_id is None or not str(location_id).strip():
         raise SIScorecardError("`location_id` must be a non-empty string.")

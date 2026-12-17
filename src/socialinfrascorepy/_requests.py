@@ -30,7 +30,9 @@ def submit_request(
     Validates geometry, checks fair-use limits, inserts bounds + location +
     request row, and triggers asynchronous processing -- all server-side via
     ``fn_submit_request`` in PostgreSQL.  Sites are drawn from Overture Maps
-    open data.  Needs a signed-in client.  The request is sent exactly once
+    open data.  Needs a signed-in client (accounts are free: see
+    :func:`sign_up`).  Over a fair-use limit the error message says when to
+    try again; :func:`get_remaining_queries` shows what is left.  The request is sent exactly once
     (never retried), so a failure cannot create a duplicate request.
 
     Parameters
@@ -69,7 +71,9 @@ def submit_request(
     ...         [-122.32, 47.60],
     ...     ]],
     ... }
-    >>> result = si.submit_request(authed, geometry=geom, name="my-area")
+    >>> cli = si.client()
+    >>> auth = si.sign_in(cli, "you@example.com", "your-password")  # doctest: +SKIP
+    >>> result = si.submit_request(cli, geometry=geom, name="my-area")  # doctest: +SKIP
     """
     if isinstance(geometry, str):
         try:
@@ -125,11 +129,12 @@ def get_request_status(
     Returns
     -------
     pandas.DataFrame
-        A single-row DataFrame, or empty if not found.
+        A single-row DataFrame with the request's columns (its ``id``,
+        status and timestamps), or empty if not found.
 
     Examples
     --------
-    >>> status = si.get_request_status(authed, result["request"]["id"])
+    >>> status = si.get_request_status(cli, result["request"]["id"])  # doctest: +SKIP
     """
     if not isinstance(request_id, str) or not request_id.strip():
         raise SIScorecardError("`request_id` must be a non-empty UUID string.")
@@ -169,11 +174,12 @@ def get_requests(
     Returns
     -------
     pandas.DataFrame
-        Request rows.
+        One row per request you submitted, with its ``id``, status and
+        timestamps. Empty when you have submitted none.
 
     Examples
     --------
-    >>> history = si.get_requests(authed)
+    >>> history = si.get_requests(cli)  # doctest: +SKIP
     """
     limit = _clamp_limit(limit, max_limit=500)
     offset = int(offset)

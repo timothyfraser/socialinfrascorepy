@@ -222,8 +222,9 @@ def send_password_reset(
 def delete_account(client: SIClient) -> Dict[str, Any]:
     """Delete the currently signed-in account.
 
-    Calls the ``fn_delete_account`` Supabase RPC which initiates
-    account deletion via the Auth Admin API server-side.
+    **This cannot be undone.** The account is removed for good. Calls the
+    ``fn_delete_account`` Supabase RPC which initiates account deletion via
+    the Auth Admin API server-side.
 
     Parameters
     ----------
@@ -239,7 +240,9 @@ def delete_account(client: SIClient) -> Dict[str, Any]:
     Examples
     --------
     >>> import socialinfrascorepy as si
-    >>> si.delete_account(cli)  # doctest: +SKIP
+    >>> cli = si.client()
+    >>> auth = si.sign_in(cli, "you@example.com", "your-password")  # doctest: +SKIP
+    >>> si.delete_account(cli)  # permanent; cannot be undone  # doctest: +SKIP
     """
     _require_auth(client)
 

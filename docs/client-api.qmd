@@ -3,8 +3,8 @@ title: "Client API reference"
 ---
 
 This article documents every user-facing function in **socialinfrascorepy**,
-grouped by capability area.  All functions communicate through Supabase Auth
-and PostgREST.  No private API URL is required.
+grouped by capability area.  Reads need no account; scoring requests and
+account functions need a free account (`sign_up()` once, then `sign_in()`).
 
 ## Environment variables (optional)
 
@@ -35,59 +35,61 @@ cli = si.client()
 ```
 
 The full signature is `si.client(supabase_url=None, anon_key=None,
-access_token=None, refresh_token=None)`.  `client()` returns a lightweight
-`SIClient` dataclass that stores connection parameters and (after sign-in)
-session tokens.
+access_token=None, refresh_token=None)`.  `client()` returns an `SIClient`
+that holds the public address and key and, after sign-in, your session
+tokens.  Reads send your token when you are signed in, else the public key.
+
+## Errors
+
+Every function raises `SIScorecardError` with the server's message, a
+`.status` and a `.retry_at`.  Over a fair-use limit the message says when
+to try again.
 
 ## Authentication
 
 ```python
 si.sign_up(client, email, password, name=None)
 si.sign_in(client, email, password)
-si.send_password_reset(client)
+si.send_password_reset(client, email=None)
 si.delete_account(client)
 ```
 
-- `sign_up()` registers a new user; an authenticated client is returned
-  in `"client"` when the session is created immediately.
-- `sign_in()` authenticates and returns `"client"` (with tokens),
-  `"session"`, and the raw `"data"`.
-- `send_password_reset()` requires a signed-in session and triggers
-  a reset email for the authenticated user.
-- `delete_account()` calls a server-side RPC that deletes the
-  authenticated user.
+- `sign_up()` registers a free account and sends a confirmation email;
+  confirm the link, then call `sign_in()`.
+- `sign_in()` signs in the client you pass (it fills and returns the same
+  object as `"client"`), plus `"session"` and the raw `"data"`.
+- `send_password_reset()` works signed out when you give `email`.
+- `delete_account()` deletes the signed-in account.  This cannot be undone.
 
-## Polygon lookup
+## Polygon lookup (no account)
 
 ```python
 si.search_locations(client, query, country=None, state=None, limit=5)
-si.get_boundary_by_osm_id(client, osm_id)
 si.get_boundary_by_location_id(client, location_id)
 si.get_boundary_by_area_id(client, area_id)
 si.get_boundary_by_place_name(client, query, country=None, state=None)
 ```
 
-Lookup functions return boundary geometry as a `pandas.DataFrame`.
-`search_locations()` returns candidate rows for fuzzy matching;
+Lookup functions return a `pandas.DataFrame`; boundaries carry `geometry` as
+a GeoJSON string, which `submit_request()` accepts.  `search_locations()`
+returns candidate rows (Ithaca is `location_id` `"000000000000018"`);
 `get_boundary_by_place_name()` resolves to a single boundary.
 
-## Scorecard and sites
+## Scorecard and sites (no account)
 
 ```python
-si.get_scorecard(client, osm_id=None, location_id=None, limit=100, offset=0)
-si.get_sites(client, location_id, limit=1000)
+si.get_scorecard(client, location_id, limit=100, offset=0)
+si.get_sites(client, location_id, limit=None)
 ```
 
 - `get_scorecard()` returns density, diversity, dispersion, and composite
-  scores.  Filter by either `osm_id` or `location_id`.
-- `get_sites()` returns a random sample of social-infrastructure sites
-  within the given location (capped at `limit`).  The DataFrame has one row
-  per site, including `name`, `type`, `source_id` and `source_confidence`
-  (Overture's 0 to 1 confidence that the place exists; we keep Overture
-  places above 0.90; sites from older, non-Overture sources have none).  A call returns at most
-  1,000 rows.
+  scores for a `location_id`.
+- `get_sites()` returns every site of a place as a DataFrame (paged
+  internally), with `longitude` and `latitude` columns plus `name`, `type`,
+  `source_id` and `source_confidence` (Overture's 0 to 1 confidence that the
+  place exists).  Pass `limit` to stop early.  Sites come from Overture Maps.
 
-## Request workflow
+## Request workflow (account needed)
 
 ```python
 si.submit_request(
@@ -98,7 +100,6 @@ si.submit_request(
     place_name=None,
     country="US",
     state=None,
-    theme_ids=None,
 )
 
 si.get_request_status(client, request_id)
@@ -108,26 +109,19 @@ si.get_requests(client, limit=100, offset=0)
 ### Parameters for `submit_request()`
 
 - **`geometry`** --- GeoJSON geometry dict or JSON string (Polygon /
-  MultiPolygon, CRS 4326).
-- **`theme_ids`** --- list of int or CSV string (e.g. `[1, 3, 4]` or
-  `"1,3,4"`).
-- Sites come from Overture Maps open data.  The retired options
-  `sites_grid_sqkm` and `n_keywords` are still accepted but ignored (with a
-  warning).
+  MultiPolygon, CRS 4326), such as the `geometry` column of a boundary.
+- Sites come from Overture Maps open data.
 
-## Account and usage
+## Fair use (account needed)
 
 ```python
-si.get_subscription(client)
 si.get_usage(client, start_date=None, end_date=None)
 si.get_remaining_queries(client)
 ```
 
-- `get_subscription()` returns the user's profile including tier.
-- `get_usage()` summarises request and query counts in a date range.
+- `get_usage()` summarises your usage in a date range.
 - `get_remaining_queries()` returns a one-row DataFrame with your
   fair-use limits, current hourly and daily usage, requests left
   (`remaining_today`, `remaining_this_hour`), and when each window
-  resets (`hour_resets_at`, `day_resets_at`).  Current limits are on the
-  live `GET /meta` route (`request_limits`).  Unlimited values are missing
+  resets (`hour_resets_at`, `day_resets_at`).  Unlimited values are missing
   (`NaN`).

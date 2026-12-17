@@ -1,6 +1,6 @@
 ---
 name: si-troubleshoot
-description: Use when a call returns 401 or 429, a request waits too long or a limit is hit, and to read the remaining fair use.
+description: Use when a call returns 401 or 429, a request waits too long or a fair-use limit is hit, and to read the remaining fair use.
 ---
 
 # si-troubleshoot: errors, waits and limits
@@ -17,40 +17,43 @@ for a long time.
 
 ## Diagnose in this order
 
-1. **Read the message.** The package raises `SIScorecardError` with a plain message. Quote it exactly.
+1. **Read the message.** The package raises `SIScorecardError` with the server's message, a `.status` and a
+   `.retry_at`. Quote the message exactly.
 
 ```python
 import socialinfrascorepy as si
 
+cli = si.client()
 try:
-    sites = si.get_sites(authed, location_id="42")
+    sites = si.get_sites(cli, location_id="000000000000018")
 except si.SIScorecardError as err:
-    print(err)
+    print(err, err.status, err.retry_at)
 ```
 
-2. **A message saying a user must be authenticated, or a 401.** The sign-in is missing, wrong or expired.
-   Sign in again and use the client it returns; see [`si-get-started`](../si-get-started/SKILL.md).
+2. **A message saying this needs a signed-in account, or a 401.** Reads need no account, but scoring requests
+   and account calls do. Accounts are free. Sign in again with the same client; see
+   [`si-get-started`](../si-get-started/SKILL.md).
 
-3. **A 429.** A limit was hit. Wait the `Retry-After` seconds, then retry once. Do not loop.
+3. **A 429, or a message about a fair-use limit.** The message says when to try again (`.retry_at`). Wait
+   until then, then retry once. Do not loop.
 
 4. **Read what is left.** `get_remaining_queries()` returns one row of fair-use limits and usage. Read
-   `help(si.get_remaining_queries)` for the columns.
+   `help(si.get_remaining_queries)` for the columns. Both calls need a signed-in client.
 
 ```python
-left = si.get_remaining_queries(authed)
+left = si.get_remaining_queries(cli)
 print(left.T)
 ```
 
-5. **Read the account.** Usage in a date range, and the profile:
+5. **Read your usage** in a date range:
 
 ```python
-usage = si.get_usage(authed, start_date="2026-12-01")
-profile = si.get_subscription(authed)
+usage = si.get_usage(cli, start_date="2026-12-01")
 ```
 
-6. **Read the limits themselves from the live `/meta`** (`request_limits`, including `fair_use`), never from
-   memory. Call: [`si-rest-api`](../si-rest-api/SKILL.md). More room is granted on request; tell the user to ask
-   on the community page.
+6. **Read the limits themselves from `get_remaining_queries()`** or the live `/meta` (`request_limits`),
+   never from memory. Call: [`si-rest-api`](../si-rest-api/SKILL.md). More room is granted on request; tell
+   the user to ask on the community page.
 
 7. **A request that waits too long.** Check no faster than once every 30 seconds with
    `get_request_status()` ([`si-score-area`](../si-score-area/SKILL.md)). If it stays unfinished well past a
@@ -59,6 +62,6 @@ profile = si.get_subscription(authed)
 ## Do not
 
 - Retry a 429 in a tight loop.
-- Quote a limit that you did not read from `/meta` in this answer.
+- Quote a limit that you did not read in this answer.
 - Mention a monthly allowance; there is none.
 - Print a password, key or token while debugging.

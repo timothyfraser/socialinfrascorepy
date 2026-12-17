@@ -6,9 +6,9 @@ website:
   title: "socialinfrascorepy"
   site-url: https://socialinfrastructure.info/py/
   description: >
-    Python client for the Social Infrastructure Scorecard. Authenticate,
-    look up neighborhoods, submit scoring requests, and retrieve results
-    through Supabase.
+    Python client for the Social Infrastructure Scorecard. Look up
+    neighborhoods and read results with no account; sign in to submit
+    scoring requests.
   navbar:
     left:
       - text: Get Started
@@ -64,7 +64,6 @@ quartodoc:
       desc: Search and retrieve neighborhood boundaries.
       contents:
         - search_locations
-        - get_boundary_by_osm_id
         - get_boundary_by_location_id
         - get_boundary_by_area_id
         - get_boundary_by_place_name
@@ -83,8 +82,12 @@ quartodoc:
         - get_requests
 
     - title: Account and Usage
-      desc: Account tier, usage summary, and fair-use limits.
+      desc: Usage summary and fair-use limits.
       contents:
-        - get_subscription
         - get_usage
         - get_remaining_queries
+
+    - title: Errors
+      desc: The error every function raises.
+      contents:
+        - SIScorecardError

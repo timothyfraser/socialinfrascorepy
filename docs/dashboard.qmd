@@ -17,5 +17,5 @@ new scorecard requests without writing code.
 
 **Coming soon.**
 
-For early access and updates, follow the main repository:
-<https://github.com/timothyfraser/scorecard>
+For now, explore the map on the scorecard website:
+<https://socialinfrastructure.info/#/map>

@@ -5,11 +5,14 @@ title: "Getting started with socialinfrascorepy"
 ## Overview
 
 **socialinfrascorepy** lets you use the Social Infrastructure Scorecard from
-Python. If you use the
-[Social Infrastructure Scorecard Dashboard](https://github.com/timothyfraser/scorecard),
-this package gives you programmatic access to the same data: view social
-infrastructure sites (parks, community spaces, places of worship, and more),
-request scorecards for new areas, and download results for analysis.
+Python. It gives you programmatic access to the same data as the
+[scorecard website](https://socialinfrastructure.info/): look up a place,
+read its boundary and scorecard, download its social infrastructure sites
+(parks, community spaces, places of worship, and more; sites come from
+Overture Maps), and request scorecards for new areas.
+
+Reading needs no account. An account (free) is only needed to submit scoring
+requests and to see your own requests and usage.
 
 No setup is needed. The environment variables `SI_SUPABASE_URL` and
 `SI_SUPABASE_ANON_KEY` only override the default public project.
@@ -24,7 +27,8 @@ pip install git+https://github.com/timothyfraser/socialinfrascorepy
 
 The `client()` function builds a lightweight configuration object that every
 other function in the package requires. With no arguments it points at the
-public scorecard project.
+public scorecard project. It holds the public address and key, so you can
+read right away.
 
 ```python
 import socialinfrascorepy as si
@@ -32,47 +36,48 @@ import socialinfrascorepy as si
 cli = si.client()
 ```
 
-## Step 2 --- Authenticate
+## Step 2 --- Read a place (no account)
 
-Most operations require an authenticated session.  Use `sign_up()` once to
-register, then `sign_in()` for subsequent sessions.
+Search for a place, then read its boundary, scorecard and sites with its
+`location_id`.
+
+```python
+candidates = si.search_locations(cli, "Ithaca")      # best match first
+boundary = si.get_boundary_by_location_id(cli, "000000000000018")
+scores = si.get_scorecard(cli, location_id="000000000000018")
+sites = si.get_sites(cli, location_id="000000000000018")  # every site
+```
+
+You can also look up a boundary by `area_id` or by place name:
+
+```python
+boundary = si.get_boundary_by_place_name(cli, query="Ithaca", state="NY")
+```
+
+`get_sites()` returns a pandas DataFrame with `longitude` and `latitude`
+columns. Boundaries come back with `geometry` as a GeoJSON string.
+
+## Step 3 --- Sign in (for scoring requests)
+
+Accounts are free. Use `sign_up()` once (it sends a confirmation email, so
+confirm the link), then `sign_in()` in each session. `sign_in()` signs the
+`cli` you pass in and returns it.
 
 ```python
 # First time only
 result = si.sign_up(cli, "you@example.com", "strong-password", name="Your Name")
 
-# Subsequent sessions
+# Each session
 auth = si.sign_in(cli, "you@example.com", "strong-password")
-authed = auth["client"]
 ```
 
-The returned `authed` client carries your session tokens and is passed to all
-downstream functions.
-
-## Step 3 --- Look up a neighborhood
-
-You can find neighborhoods by OpenStreetMap ID, internal location ID, area ID,
-or free-text place name.
-
-```python
-# By OSM ID
-poly = si.get_boundary_by_osm_id(authed, osm_id=5128581)
-
-# By place name search
-candidates = si.search_locations(authed, query="Ithaca", state="NY")
-boundary = si.get_boundary_by_place_name(authed, query="Ithaca", state="NY")
-```
-
-Example output (sample):
-
-```text
-   location_id   osm_id place_name    county state country  area_km2 geom_type
-0        84217  5128581     Ithaca  Tompkins    NY      US     15.41   Polygon
-```
+If you forget your password, `si.send_password_reset(cli, "you@example.com")`
+works signed out.
 
 ## Step 4 --- Submit a scorecard request
 
-Supply a GeoJSON polygon.  The server validates geometry, checks your
+Supply a GeoJSON polygon (a dictionary, or the GeoJSON string from a
+boundary's `geometry` column). The server validates geometry, checks your
 fair-use limits, and starts asynchronous processing.
 
 ```python
@@ -87,35 +92,39 @@ geom = {
     ]],
 }
 
-result = si.submit_request(
-    client=authed,
-    geometry=geom,
-    name="my-area",
-)
+result = si.submit_request(cli, geometry=geom, name="my-area")
 ```
 
 ## Step 5 --- Poll for completion and retrieve results
 
-Processing takes a few minutes.  Poll the request status and retrieve the
+Processing takes a few minutes. Poll the request status and retrieve the
 scorecard when ready.
 
 ```python
 time.sleep(30)
-status = si.get_request_status(authed, result["request"]["id"])
+status = si.get_request_status(cli, result["request"]["id"])
 
 if status["status"].iloc[0] == "success":
-    scores = si.get_scorecard(authed, location_id=result["location_id"])
-    sites = si.get_sites(authed, location_id=result["location_id"])
+    scores = si.get_scorecard(cli, location_id=result["location_id"])
+    sites = si.get_sites(cli, location_id=result["location_id"])
 ```
 
 ## Step 6 --- Check your account
 
 ```python
-si.get_subscription(authed)
-si.get_usage(authed, start_date="2025-01-01")
-si.get_remaining_queries(authed)  # fair-use limits, usage, and what is left
-si.get_requests(authed)
+si.get_usage(cli, start_date="2025-01-01")
+si.get_remaining_queries(cli)  # fair-use limits, usage, and what is left
+si.get_requests(cli)
 ```
+
+Over a fair-use limit, the error says when to try again.
+
+`si.delete_account(cli)` deletes your account for good and cannot be undone.
+
+## Errors
+
+Every function raises `SIScorecardError` with the server's message, a
+`.status` and a `.retry_at` (set when a fair-use limit applies).
 
 ## Next steps
 

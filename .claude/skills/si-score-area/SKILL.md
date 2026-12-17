@@ -20,14 +20,17 @@ description: Use to request a scorecard for a place or a drawn area, and wait un
 
 ## Steps
 
-Every call needs the signed-in client from [`si-get-started`](../si-get-started/SKILL.md) (`authed` below): `authed = si.sign_in(si.client(), email, password)["client"]`.
+Every call here needs a signed-in client (accounts are free; see [`si-get-started`](../si-get-started/SKILL.md)):
+`cli = si.client()`, then `si.sign_in(cli, email, password)`. Sign-in fills `cli` itself.
 
-1. **Read the limits first, live.** Fetch `GET /meta` and read `request_limits` for the largest and smallest
-   drawn area and the fair-use limits. Do not type a limit from memory. See
-   [`si-rest-api`](../si-rest-api/SKILL.md) for the call.
+1. **Read the limits first, live.** Call `si.get_remaining_queries(cli)` for what is left, and fetch
+   `GET /meta` (`request_limits`) for the largest and smallest drawn area. Do not type a limit from memory.
+   See [`si-rest-api`](../si-rest-api/SKILL.md) for the call.
 
 2. **Submit the request** with a GeoJSON Polygon or MultiPolygon in longitude, latitude order (CRS 4326).
-   Read `help(si.submit_request)` for every argument.
+   Read `help(si.submit_request)` for every argument. The `geometry` column of a boundary from
+   [`si-find-place`](../si-find-place/SKILL.md) is a GeoJSON string and works as is. Sites come from
+   Overture Maps.
 
 ```python
 geom = {
@@ -38,7 +41,7 @@ geom = {
         [-122.32, 47.60],
     ]],
 }
-result = si.submit_request(authed, geometry=geom)
+result = si.submit_request(cli, geometry=geom)
 request_id = result["request"]["id"]
 ```
 
@@ -48,7 +51,7 @@ request_id = result["request"]["id"]
 import time
 
 time.sleep(30)
-status = si.get_request_status(authed, request_id)
+status = si.get_request_status(cli, request_id)
 print(status["status"].iloc[0])
 ```
 
@@ -60,7 +63,7 @@ print(status["status"].iloc[0])
 5. **List past requests.** Read `help(si.get_requests)`.
 
 ```python
-mine = si.get_requests(authed)
+mine = si.get_requests(cli)
 ```
 
 ## Do not
@@ -68,7 +71,7 @@ mine = si.get_requests(authed)
 - Poll faster than once every 30 seconds.
 - Submit again while a request is still running.
 - Send an area outside the limits in `GET /meta`; the server refuses it.
-- On a 429, loop. Wait the `Retry-After` seconds, retry once, then see
+- On a fair-use refusal (429), loop. Wait until the time the message gives (`.retry_at`), retry once, then see
   [`si-troubleshoot`](../si-troubleshoot/SKILL.md).
 
 Walk-through: [`docs/get-started.qmd`](../../../docs/get-started.qmd). Workflows:

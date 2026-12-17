@@ -6,10 +6,10 @@ subtitle: "Map Social Infrastructure in Your Neighborhood"
 <img src="icon_py_trimmed.png" align="right" height="500" alt="socialinfrascorepy logo" class="si-home-logo" />
 
 **socialinfrascorepy** lets you use the
-[Social Infrastructure Scorecard](https://github.com/timothyfraser/scorecard)
+[Social Infrastructure Scorecard](https://socialinfrastructure.info/)
 from Python.  View social infrastructure sites (parks, community spaces,
-places of worship, and more), request scorecards for new areas, and download
-results for analysis.
+places of worship, and more; sites come from Overture Maps), request
+scorecards for new areas, and download results for analysis.
 
 > Looking for R?  See the companion package,
 > **[socialinfrascorer](https://socialinfrastructure.info/#/packages/r)**.
@@ -22,16 +22,23 @@ pip install git+https://github.com/timothyfraser/socialinfrascorepy
 
 ## Quick start
 
+Reading needs no account.
+
 ```python
 import socialinfrascorepy as si
 
 cli = si.client()
 
-auth = si.sign_in(cli, "you@example.com", "your-password")
-authed = auth["client"]
+candidates = si.search_locations(cli, "Ithaca")
+boundary = si.get_boundary_by_location_id(cli, "000000000000018")
+scores = si.get_scorecard(cli, location_id="000000000000018")
+sites = si.get_sites(cli, location_id="000000000000018")
+```
 
-poly = si.get_boundary_by_osm_id(authed, osm_id=5128581)
-scores = si.get_scorecard(authed, osm_id=5128581)
+To submit a scoring request, sign in first (accounts are free):
+
+```python
+auth = si.sign_in(cli, "you@example.com", "your-password")
 ```
 
 See the [Getting Started](get-started.qmd) guide for a complete walkthrough.
@@ -40,11 +47,10 @@ See the [Getting Started](get-started.qmd) guide for a complete walkthrough.
 
 | Area | Functions |
 |------|-----------|
+| **Reads (no account)** | `search_locations()`, `get_boundary_by_location_id()`, `get_boundary_by_area_id()`, `get_boundary_by_place_name()`, `get_scorecard()`, `get_sites()` |
 | **Auth** | `sign_up()`, `sign_in()`, `send_password_reset()`, `delete_account()` |
-| **Boundaries** | `search_locations()`, `get_boundary_by_osm_id()`, `get_boundary_by_place_name()`, ... |
 | **Requests** | `submit_request()`, `get_request_status()`, `get_requests()` |
-| **Scorecard** | `get_scorecard()`, `get_sites()` |
-| **Account** | `get_subscription()`, `get_usage()`, `get_remaining_queries()` |
+| **Fair use** | `get_usage()`, `get_remaining_queries()` |
 
 ## Environment variables (optional)
 

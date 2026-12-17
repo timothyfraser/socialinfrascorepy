@@ -269,7 +269,8 @@ def search_locations(
     Examples
     --------
     >>> cli = si.client()
-    >>> candidates = si.search_locations(cli, query="Los Angeles")
+    >>> candidates = si.search_locations(cli, query="Ithaca")
+    >>> candidates["location_id"].iloc[0]  # the id to use in the other reads
     """
     return _si_search_locations(
         client, place_name=query, country=country, state=state, limit=limit
@@ -294,8 +295,8 @@ def get_boundary_by_location_id(
     -------
     pandas.DataFrame
         A single-row DataFrame with ``location_id``, ``area_type``,
-        ``area_id``, ``bounds_id``, ``name``, ``display_name``, ``osm_id``
-        and ``geometry``. ``geometry`` is the boundary as a GeoJSON string
+        ``area_id``, ``bounds_id``, ``name``, ``display_name`` and
+        ``geometry``. ``geometry`` is the boundary as a GeoJSON string
         (``json.loads()`` it, or pass it to ``submit_request()``). Empty
         when not found.
 
