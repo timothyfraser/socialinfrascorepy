@@ -39,7 +39,9 @@ def get_scorecard(
     -------
     pandas.DataFrame
         Scorecard result rows with density, diversity, dispersion, and
-        composite scores. Empty when the location has no results.
+        composite scores, one row per scoring run, newest first
+        (``computed_at``). The first row is the current grade. Empty when
+        the location has no results.
 
     Raises
     ------
