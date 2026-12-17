@@ -1,0 +1,109 @@
+# Build, test and (on a version tag only) publish socialinfrascorepy.
+#
+# Triggers: a pushed version tag (v*) or a by-hand run. Never schedule,
+# pull_request or push to branches (maintainer rule, 2026-12-17).
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install build tools
+        run: python -m pip install --upgrade build twine
+
+      - name: Tag must match pyproject.toml version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          python - <<'EOF'
+          import os, sys, tomllib
+          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          with open("pyproject.toml", "rb") as f:
+              version = tomllib.load(f)["project"]["version"]
+          print(f"tag={tag} pyproject version={version}")
+          if tag != version:
+              sys.exit(f"Tag v{tag} does not match pyproject.toml version {version}")
+          EOF
+
+      - name: Build sdist and wheel
+        run: python -m build
+
+      - name: Check metadata
+        run: twine check --strict dist/*
+
+      - name: Sdist must be under 200 KB
+        run: |
+          for f in dist/*.tar.gz; do
+            size=$(wc -c < "$f")
+            echo "$f: $size bytes"
+            if [ "$size" -ge 204800 ]; then
+              echo "::error::sdist is 200 KB or larger ($size bytes)"
+              exit 1
+            fi
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  test:
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ['3.10', '3.13']
+    steps:
+      # Checkout is only for the tests folder; the installed wheel is what runs.
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Install the wheel
+        shell: bash
+        run: python -m pip install dist/*.whl pytest
+
+      - name: Run tests against the installed wheel
+        run: python -m pytest tests -q
+
+  publish:
+    # A by-hand run (workflow_dispatch) never reaches this job: the tag condition is false.
+    needs: [build, test]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/socialinfrascorepy
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      # PyPI trusted publishing: no token. The maintainer sets up the publisher on PyPI first.
+      - uses: pypa/gh-action-pypi-publish@release/v1

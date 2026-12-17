@@ -1,23 +1,29 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
 name = "socialinfrascorepy"
-version = "0.3.0.dev0"
+version = "0.3.0"
 description = "Python client for the Social Infrastructure Scorecard."
 readme = "README.md"
-license = {file = "LICENSE"}
-requires-python = ">=3.9"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
 authors = [
     {name = "Timothy Fraser", email = "tmf77@cornell.edu"},
     {name = "Nabira Ahmad"},
 ]
-keywords = ["social-infrastructure", "scorecard", "supabase", "gis"]
+keywords = ["social-infrastructure", "scorecard", "supabase", "gis", "community", "neighborhood"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: GIS",
 ]
 dependencies = [
@@ -26,14 +32,26 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-geo = ["geopandas>=0.12"]
 docs = ["quartodoc"]
 dev = ["pytest", "quartodoc"]
 
 [project.urls]
-Homepage = "https://timothyfraser.github.io/scorecard/socialinfrascorepy/"
+Homepage = "https://socialinfrastructure.info/"
+Documentation = "https://socialinfrastructure.info/#/packages/py"
 Repository = "https://github.com/timothyfraser/socialinfrascorepy"
 Issues = "https://github.com/timothyfraser/socialinfrascorepy/issues"
+Changelog = "https://github.com/timothyfraser/socialinfrascorepy/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/socialinfrascorepy"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src/socialinfrascorepy/*.py",
+    "/tests/*.py",
+    "/README.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
+    "/CITATION.cff",
+    "/pyproject.toml",
+]

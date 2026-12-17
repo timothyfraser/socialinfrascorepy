@@ -87,7 +87,9 @@ si.get_sites(client, location_id, limit=None)
 - `get_sites()` returns every site of a place as a DataFrame (paged
   internally), with `longitude` and `latitude` columns plus `name`, `type`,
   `source_id` and `source_confidence` (Overture's 0 to 1 confidence that the
-  place exists).  Pass `limit` to stop early.  Sites come from Overture Maps.
+  place exists).  Pass `limit` to stop early.  Sites for new requests come
+  from Overture Maps; some places already scored also include Google Places
+  sites.
 
 ## Request workflow (account needed)
 
@@ -110,7 +112,7 @@ si.get_requests(client, limit=100, offset=0)
 
 - **`geometry`** --- GeoJSON geometry dict or JSON string (Polygon /
   MultiPolygon, CRS 4326), such as the `geometry` column of a boundary.
-- Sites come from Overture Maps open data.
+- Sites for the new area come from Overture Maps open data.
 
 ## Fair use (account needed)
 
