@@ -62,7 +62,9 @@ status = si.get_request_status(authed, request_id)
 print(status["status"].iloc[0])
 ```
 
-5. **Repeat step 4 until the status is `success`.** Then read results with
+5. **Repeat step 4 until it ends.** The status moves from `pending` to `processing`, then ends as `success`
+   or `failed`. On `failed`, print the whole status row to the user and do not resubmit the same area unchanged.
+   On `success`, read results with
    [`si-get-results`](../si-get-results/SKILL.md), using `result["location_id"]`.
 
 6. **List past requests.** Read `help(si.get_requests)`.
