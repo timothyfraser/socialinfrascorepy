@@ -12,12 +12,15 @@ description: Use to request a scorecard for a place or a drawn area, pick themes
 ## The web block
 
 - Check the map first; the place may already be scored: [the map](https://socialinfrastructure.info/#/map).
+  Anyone can draw there, but "Score this area" needs a sign-in too.
+- With too many requests already waiting, the next submit is refused with a message saying so; wait for some to
+  finish.
 - Package docs: [packages page](https://socialinfrastructure.info/#/packages).
 - Where to ask: [community page](https://socialinfrastructure.info/#/community).
 
 ## Steps
 
-Every call needs the signed-in client from [`si-get-started`](../si-get-started/SKILL.md) (`authed` below).
+Every call needs the signed-in client from [`si-get-started`](../si-get-started/SKILL.md) (`authed` below): `authed = si.sign_in(si.client(), email, password)["client"]`.
 
 1. **Read the limits first, live.** Fetch `GET /meta` and read `request_limits` for the largest and smallest
    drawn area and the fair-use limits. Do not type a limit from memory. See

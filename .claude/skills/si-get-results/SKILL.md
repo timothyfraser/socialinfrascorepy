@@ -17,7 +17,7 @@ account ([`si-rest-api`](../si-rest-api/SKILL.md)).
 
 ## Steps
 
-Every call needs the signed-in client from [`si-get-started`](../si-get-started/SKILL.md) (`authed` below).
+Every call needs the signed-in client from [`si-get-started`](../si-get-started/SKILL.md) (`authed` below): `authed = si.sign_in(si.client(), email, password)["client"]`.
 
 1. **Get the scorecard** by `osm_id` or by `location_id`. Read `help(si.get_scorecard)` for the arguments.
    It returns one row per computed scorecard, newest first.

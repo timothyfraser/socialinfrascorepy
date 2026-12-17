@@ -38,38 +38,49 @@ API="https://socialinfrastructure.info/content/7194022a-1e64-433b-894c-f992d5ca5
 
 2. **A grade for a place:** `/scorecard/{id_or_name}`. `{id_or_name}` is a city id in lower case (`seattle`,
    `boston`, `nyc`, `la`); `Seattle` returns 404. List the ids with `/scorecard/cities`. Print the JSON and read
-   the grade from it (`grade`, `final_score`); do not guess other field names.
+   the grade from it (`grade`, `final_score`); do not guess other field names. Each value comes as a one-item
+   list (`"grade": ["B"]`), so in Python read `r["grade"][0]`.
 
 ```bash
 curl -s "$API/scorecard/seattle"
 ```
 
-3. **The sites in a city, by type:** `/cities/{id_or_name}/sites`. Leave out `type` for every site, or pass one
-   of `Park`, `Place of Worship`, `Social Business`, `Community Space` (spelled exactly so, URL-encoded).
+3. **Site counts by type:** `/scorecard/{id_or_name}/breakdown`. One small answer: `scorecard` plus
+   `counts_by_type`, a list of `type` and `count`. Use this for totals.
 
 ```bash
-curl -s "$API/cities/seattle/sites"
+curl -s "$API/scorecard/seattle/breakdown"
+```
+
+4. **Every site in a city:** `/cities/{id_or_name}/sites` returns `sites` (each with `id`, `name`, `type`,
+   `geometry`) and `count`. It has no row cap, so a large city runs to several megabytes. Pass `type` to
+   narrow it: one of `Park`, `Place of Worship`, `Social Business`, `Community Space` (spelled exactly so,
+   URL-encoded).
+
+```bash
 curl -s "$API/cities/seattle/sites?type=Place%20of%20Worship"
 ```
 
-4. **The limits:** `/meta`. Read `request_limits` here, live, whenever a limit matters. Never type a limit
+5. **The limits:** `/meta`. Read `request_limits` here, live, whenever a limit matters. Never type a limit
    from memory.
 
 ```bash
 curl -s "$API/meta"
 ```
 
-5. **In Python**, with the `requests` library, which the package already depends on.
+6. **In Python**, with the `requests` library, which the package already depends on.
 
 ```python
 import requests
 
 API = "https://socialinfrastructure.info/content/7194022a-1e64-433b-894c-f992d5ca5aca"
+grade = requests.get(f"{API}/scorecard/seattle", timeout=30).json()["grade"][0]
+counts = requests.get(f"{API}/scorecard/seattle/breakdown", timeout=30).json()["counts_by_type"]
 meta = requests.get(f"{API}/meta", timeout=30).json()
-print(meta["request_limits"])
+print(grade, counts, meta["request_limits"])
 ```
 
-6. **On a 429,** wait the `Retry-After` seconds, then retry once. See
+7. **On a 429,** wait the `Retry-After` seconds, then retry once. See
    [`si-troubleshoot`](../si-troubleshoot/SKILL.md).
 
 ## Do not

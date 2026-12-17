@@ -17,7 +17,7 @@ needs the boundary or the ids that later calls take.
 
 ## Steps
 
-Every call needs the signed-in client from [`si-get-started`](../si-get-started/SKILL.md) (`authed` below).
+Every call needs the signed-in client from [`si-get-started`](../si-get-started/SKILL.md) (`authed` below): `authed = si.sign_in(si.client(), email, password)["client"]`.
 
 1. **Search by name.** Returns candidate rows to choose from. Read `help(si.search_locations)`.
 
