@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it and the paper below."
+title: "socialinfrascorepy: Python client for the Social Infrastructure Scorecard"
+version: 0.2.1
+date-released: 2026-12-17
+type: software
+repository-code: "https://github.com/timothyfraser/socialinfrascorepy"
+authors:
+  - family-names: Fraser
+    given-names: Timothy
+  - family-names: Ahmad
+    given-names: Nabira
+preferred-citation:
+  type: article
+  title: "Urban Anchors: Measuring a social infrastructure scorecard of density, diversity, and dispersion in US cities"
+  authors:
+    - family-names: Fraser
+      given-names: T.
+    - family-names: Chen
+      given-names: S. Y.
+    - family-names: Yin
+      given-names: C.
+    - family-names: Zhang
+      given-names: X.
+    - family-names: Aldrich
+      given-names: D. P.
+  journal: "Procedia Computer Science"
+  volume: "288"
+  start: 170
+  end: 179
+  year: 2026
+  doi: "10.1016/j.procs.2026.08.196"

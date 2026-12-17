@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.1 (2026-12-17)
+
+### Changed
+
+- `client()` needs no setup: `supabase_url` and `anon_key` are optional. The
+  argument wins, then the `SUPABASE_URL` / `SUPABASE_ANON_KEY` environment
+  variable, then the public scorecard project and its publishable key.
+- Install line is the public repo:
+  `pip install git+https://github.com/timothyfraser/socialinfrascorepy`.
+  Package URLs point there too.
+- `get_sites()` documents its columns (`name`, `type`, `source_id`,
+  `source_confidence`) and the 1,000-row cap.
+
+### Added
+
+- Agent files: `CLAUDE.md`, `AGENTS.md`, `.claude/links.csv`, seven skills in
+  `.claude/skills/`, and `tests/test_agent_files.sh`.
+- `CITATION.cff` (software and the Procedia Computer Science paper).
+
 ## 0.2.0 (2026-10-11)
 
 ### Changed

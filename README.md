@@ -21,13 +21,13 @@ request scorecards for new areas, and download results for analysis.
 ## Installation
 
 ```bash
-pip install git+https://github.com/timothyfraser/scorecard.git#subdirectory=socialinfrascorepy
+pip install git+https://github.com/timothyfraser/socialinfrascorepy
 ```
 
 For optional geometry support:
 
 ```bash
-pip install "socialinfrascorepy[geo] @ git+https://github.com/timothyfraser/scorecard.git#subdirectory=socialinfrascorepy"
+pip install "socialinfrascorepy[geo] @ git+https://github.com/timothyfraser/socialinfrascorepy"
 ```
 
 ## Quick start
@@ -36,11 +36,8 @@ pip install "socialinfrascorepy[geo] @ git+https://github.com/timothyfraser/scor
 import os
 import socialinfrascorepy as si
 
-# 1. Create a client
-cli = si.client(
-    os.environ["SUPABASE_URL"],
-    os.environ["SUPABASE_ANON_KEY"],
-)
+# 1. Create a client (no setup needed)
+cli = si.client()
 
 # 2. Sign in
 auth = si.sign_in(cli, os.environ["EMAIL"], os.environ["PASSWORD"])
@@ -86,15 +83,24 @@ Expected output (sample):
 
 ---
 
-## Environment variables
+## Environment variables (optional)
 
-To use the package and query the database, you need two environment variables.
-Get your keys from the Social Infrastructure Dashboard!
+No setup is needed: `client()` points at the public scorecard project by
+default. These variables only override it. Precedence: the argument, then the
+environment variable, then the default.
 
 | Variable | Required | Purpose |
 |----------|----------|---------|
-| `SUPABASE_URL` | Always | Supabase project URL |
-| `SUPABASE_ANON_KEY` | Always | Supabase anon/publishable key |
+| `SUPABASE_URL` | No | Override the Supabase project URL |
+| `SUPABASE_ANON_KEY` | No | Override the Supabase publishable key |
+
+## Citation
+
+To cite the software or the paper, see [`CITATION.cff`](CITATION.cff).
+
+## For AI agents
+
+Agents: read [`CLAUDE.md`](CLAUDE.md) first. The skills are in `.claude/skills/`; start with `socialinfrascorepy`.
 
 ---
 

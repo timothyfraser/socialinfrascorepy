@@ -1,0 +1,12 @@
+url,what
+https://socialinfrastructure.info/,Social Infrastructure Scorecard website
+https://socialinfrastructure.info/#/map,The map: look up any scored place
+https://socialinfrastructure.info/#/packages,Package docs for R and Python
+https://socialinfrastructure.info/#/community,Community page: where to ask
+https://socialinfrastructure.info/api-docs/,API explorer: every public route
+https://socialinfrastructure.info/content/7194022a-1e64-433b-894c-f992d5ca5aca,Public REST API base URL
+https://github.com/timothyfraser/socialinfrascorepy,This package (Python): repository
+https://github.com/timothyfraser/socialinfrascorepy/issues,This package: report a problem
+https://github.com/timothyfraser/socialinfrascorer,The R package: repository
+https://github.com/timothyfraser/socialinfrascorer/issues,The R package: report a problem
+https://doi.org/10.1016/j.procs.2026.08.196,The paper: Urban Anchors (Procedia Computer Science 288)

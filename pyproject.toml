@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "socialinfrascorepy"
-version = "0.2.0"
+version = "0.2.1"
 description = "Python client for the Social Infrastructure Scorecard."
 readme = "README.md"
 license = {file = "LICENSE"}
@@ -32,8 +32,8 @@ dev = ["pytest", "quartodoc"]
 
 [project.urls]
 Homepage = "https://timothyfraser.github.io/scorecard/socialinfrascorepy/"
-Repository = "https://github.com/timothyfraser/scorecard/tree/main/socialinfrascorepy"
-Issues = "https://github.com/timothyfraser/scorecard/issues"
+Repository = "https://github.com/timothyfraser/socialinfrascorepy"
+Issues = "https://github.com/timothyfraser/socialinfrascorepy/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/socialinfrascorepy"]

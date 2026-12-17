@@ -37,8 +37,8 @@ def test_removed_symbols_absent():
     assert not hasattr(si, "change_subscription")
 
 
-def test_version_is_0_2_0():
-    assert si.__version__ == "0.2.0"
+def test_version_is_current():
+    assert si.__version__ == "0.2.1"
 
 
 def test_function_signatures_match_contract():

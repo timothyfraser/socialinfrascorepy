@@ -14,7 +14,7 @@ These queries read data that already exists in the database.
 import os
 import socialinfrascorepy as si
 
-cli = si.client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_ANON_KEY"])
+cli = si.client()
 auth = si.sign_in(cli, os.environ["EMAIL"], os.environ["PASSWORD"])
 authed = auth["client"]
 
