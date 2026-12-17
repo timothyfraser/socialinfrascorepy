@@ -47,7 +47,13 @@ def test_version_is_current():
 
 def test_function_signatures_match_contract():
     expected = {
-        "client": ["supabase_url", "anon_key", "access_token", "refresh_token"],
+        "client": [
+            "supabase_url",
+            "anon_key",
+            "access_token",
+            "refresh_token",
+            "api_url",
+        ],
         "sign_up": ["client", "email", "password", "name"],
         "sign_in": ["client", "email", "password"],
         "send_password_reset": ["client", "email"],

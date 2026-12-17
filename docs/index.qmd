@@ -60,6 +60,7 @@ No setup is needed. These only override the default public project.
 |----------|----------|---------|
 | `SI_SUPABASE_URL` | No | Override the Supabase project URL |
 | `SI_SUPABASE_ANON_KEY` | No | Override the Supabase publishable key |
+| `SI_API_URL` | No | Override the open REST API address that `get_sites()` reads |
 | `SUPABASE_URL` | No | 0.2.x name; read only together with `SUPABASE_ANON_KEY` |
 | `SUPABASE_ANON_KEY` | No | 0.2.x name; read only together with `SUPABASE_URL` |
 

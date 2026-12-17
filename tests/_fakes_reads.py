@@ -49,12 +49,32 @@ def header(call, name):
     return None
 
 
-def site_feature(i, location_id="42"):
+#: The open REST API the client reads sites from by default.
+API_URL = "https://socialinfrastructure.info/content/7194022a-1e64-433b-894c-f992d5ca5aca"
+
+
+def site_feature(i, sources="overture"):
+    """One feature as the open API serves it (Point plus five properties)."""
     return {
         "type": "Feature",
         "geometry": {"type": "Point", "coordinates": [-118.0 + i / 1e5, 34.0]},
-        "properties": {"id": i, "location_id": location_id, "name": f"s{i}"},
+        "properties": {
+            "place_id": f"p{i}",
+            "name": f"s{i}",
+            "type": "Park",
+            "source": sources.split("+")[0],
+            "sources": sources,
+        },
     }
+
+
+def sites_response(n_features, **extra):
+    """The FeatureCollection the sites route serves, with ``n`` features."""
+    body = collection([site_feature(i) for i in range(n_features)])
+    body["metadata"] = {"location_id": "42"}
+    body["n_features"] = n_features
+    body.update(extra)
+    return body
 
 
 def collection(features):

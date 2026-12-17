@@ -6,7 +6,7 @@
 #  1  exports are read from __all__ in src/socialinfrascorepy/__init__.py with ast (no import, no install)
 #  2  every cited function exists: backticked calls, and calls in python code blocks that look like ours
 #  3  every export appears in at least one task SKILL.md
-#  4  every route named in si-rest-api/SKILL.md is one of the 27 public routes (--online checks openapi.json)
+#  4  every route named in si-rest-api/SKILL.md is one of the 28 public routes (--online checks openapi.json)
 #  5  every relative Markdown link resolves; every http(s) address is a url in .claude/links.csv
 #  6  skill front matter has name and description; name equals the folder name
 #  7  sizes: SKILL.md under 150 lines, CLAUDE.md under 200, no paragraph over 400 characters, 7 skill folders
@@ -36,12 +36,12 @@ ROUTES = [
     "/cities/{id_or_name}/sites", "/cities/{id_or_name}/sites/geojson",
     "/cities/{id_or_name}/grid/geojson", "/cities/{id_or_name}/grid/infra/geojson",
     "/cities/{id_or_name}/summary", "/locations", "/locations/suggest", "/locations/ranks",
-    "/locations/resolve/{id_or_name}",
+    "/locations/resolve/{id_or_name}", "/locations/{location_id}/sites/geojson",
     "/scorecard", "/scorecard/cities", "/scorecard/rankings", "/scorecard/compare",
     "/scorecard/random", "/scorecard/{id_or_name}", "/scorecard/{id_or_name}/breakdown", "/benchmarks",
     "/access/summary", "/access/{location_id}", "/access/{location_id}/surface",
 ]
-assert len(ROUTES) == 27
+assert len(ROUTES) == 28
 
 args = sys.argv[1:]
 online = "--online" in args

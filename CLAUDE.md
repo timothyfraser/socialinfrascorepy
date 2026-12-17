@@ -18,8 +18,8 @@ dispersion of four kinds of sites: parks, places of worship, social businesses a
 
 The scorecard is free and public. Accounts exist for attribution and fair use, not to pay.
 
-`socialinfrascorepy` is the Python client. It talks to the project's database through Supabase Auth and
-PostgREST; it does not call the REST API below. Sites come from Overture Maps.
+`socialinfrascorepy` is the Python client. `get_sites()` reads the open REST API below (no account, no key);
+everything else uses Supabase Auth and PostgREST.
 
 ## Do you need the package?
 
@@ -40,8 +40,8 @@ pip install git+https://github.com/timothyfraser/socialinfrascorepy
 The same package exists for R: [`socialinfrascorer`](https://github.com/timothyfraser/socialinfrascorer).
 Package docs for both: [packages page](https://socialinfrastructure.info/#/packages).
 
-No setup is needed to make a client: `si.client()` points at the public project. The environment variables
-`SI_SUPABASE_URL` and `SI_SUPABASE_ANON_KEY` only override it.
+No setup is needed to make a client: `si.client()` points at the public project and the public API. The
+environment variables `SI_SUPABASE_URL`, `SI_SUPABASE_ANON_KEY` and `SI_API_URL` only override them.
 
 ## The repository
 
@@ -81,7 +81,8 @@ Python examples use `import socialinfrascorepy as si` and call `si.<name>(...)`.
 - **Never put a password, key or token in code or in a file.** Read them from environment variables.
 - **Never link into a private repository.** Every web address you give a user must be in
   [`.claude/links.csv`](.claude/links.csv).
-- **`get_sites()` returns every site of a place** as a DataFrame with `longitude` and `latitude` columns.
+- **`get_sites()` returns one row per real-world site of a place**, the same sites the grade counts, as a
+  DataFrame with the columns `place_id`, `name`, `type`, `sources`, `longitude` and `latitude`.
 
 ## Where each fact lives
 

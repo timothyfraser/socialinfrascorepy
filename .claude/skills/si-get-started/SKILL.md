@@ -25,9 +25,9 @@ pip install git+https://github.com/timothyfraser/socialinfrascorepy
 ```
 
 2. **Make one client.** No setup is needed: with no arguments it points at the public project. Read
-   `help(si.client)` for the arguments. The variables `SI_SUPABASE_URL` and `SI_SUPABASE_ANON_KEY` only
-   override the default; the order is argument, then variable, then default. `SIClient` is the type it
-   returns. It holds the public address and key, so you can already read with it, with no account.
+   `help(si.client)` for the arguments. The variables `SI_SUPABASE_URL`, `SI_SUPABASE_ANON_KEY` and
+   `SI_API_URL` only override the default (argument, then variable, then default). `SIClient` is the
+   type it returns; it can already read, with no account.
 
 ```python
 import socialinfrascorepy as si

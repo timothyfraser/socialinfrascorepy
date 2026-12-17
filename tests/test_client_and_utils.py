@@ -8,6 +8,7 @@ _SETTING_VARS = (
     "SI_SUPABASE_ANON_KEY",
     "SUPABASE_URL",
     "SUPABASE_ANON_KEY",
+    "SI_API_URL",
 )
 
 

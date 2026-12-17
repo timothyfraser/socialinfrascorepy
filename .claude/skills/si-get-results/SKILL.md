@@ -35,8 +35,9 @@ print(scores.head(1))
 2. **Read the grade and the dimensions from the columns it prints.** The grade runs A to E. Density,
    diversity and dispersion are the three parts. Name only columns you saw in the output.
 
-3. **Get the sites** for a location. Read `help(si.get_sites)`. It returns every site, one row per site,
-   including `name`, `type`, `source_id`, `source_confidence`, `longitude` and `latitude`.
+3. **Get the sites** for a location. Read `help(si.get_sites)`. It returns one row per real-world site, the
+   same sites the grade counts, with the columns `place_id`, `name`, `type`, `sources`, `longitude` and
+   `latitude`. It reads the open REST API, so no account is needed.
 
 ```python
 sites = si.get_sites(cli, location_id="000000000000018")
@@ -49,8 +50,9 @@ print(len(sites))
 print(sites["type"].value_counts())
 ```
 
-5. **Read `source_confidence` correctly.** It is Overture's 0 to 1 confidence that the place exists. Sites
-   come from Overture Maps; sites from older, non-Overture sources have no value, so it is empty for them.
+5. **Read `sources` correctly.** It names the data provider that listed the site (`google_places` or
+   `overture`), or both joined by `+` (`google_places+overture`) when both list the same place. A place
+   that both list is one row.
 
 6. **Say when you cut it short.** If you passed `limit` to `get_sites()`, the counts are partial, not the
    total. Say so.

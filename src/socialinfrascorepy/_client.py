@@ -15,6 +15,11 @@ from socialinfrascorepy._utils import SIScorecardError
 PUBLIC_SUPABASE_URL = "https://annuvayiqynyksnzkpoy.supabase.co"
 PUBLIC_SUPABASE_ANON_KEY = "sb_publishable_SS0DtvFh990Zcj-6q7t4nw_VRdCF_Vb"
 
+# The open REST API (no account, no key). ``SI_API_URL`` only overrides it.
+PUBLIC_API_URL = (
+    "https://socialinfrastructure.info/content/7194022a-1e64-433b-894c-f992d5ca5aca"
+)
+
 # 0.2.x names, kept as aliases.
 DEFAULT_SUPABASE_URL = PUBLIC_SUPABASE_URL
 DEFAULT_ANON_KEY = PUBLIC_SUPABASE_ANON_KEY
@@ -66,6 +71,14 @@ def _default_key() -> str:
     )
 
 
+def _default_api_url() -> str:
+    """Resolve the open REST API address when no argument is given.
+
+    Order: ``SI_API_URL`` (when set and non-empty); then the public API.
+    """
+    return _env("SI_API_URL") or PUBLIC_API_URL
+
+
 class _Session:
     """Mutable holder for the signed-in session, shared by a client's copies.
 
@@ -106,9 +119,11 @@ class SIClient:
         Refresh token (read from the session).
     email : str or None
         Email of the signed-in user, when known.
+    api_url : str
+        Address of the open REST API, which ``get_sites()`` reads.
     """
 
-    __slots__ = ("supabase_url", "anon_key", "_session")
+    __slots__ = ("supabase_url", "anon_key", "api_url", "_session")
 
     def __init__(
         self,
@@ -117,9 +132,13 @@ class SIClient:
         access_token: Optional[str] = None,
         refresh_token: Optional[str] = None,
         session: Optional[_Session] = None,
+        api_url: Optional[str] = None,
     ):
         object.__setattr__(self, "supabase_url", supabase_url)
         object.__setattr__(self, "anon_key", anon_key)
+        object.__setattr__(
+            self, "api_url", (api_url or PUBLIC_API_URL).rstrip("/")
+        )
         if session is None:
             session = _Session(access_token, refresh_token)
         object.__setattr__(self, "_session", session)
@@ -151,6 +170,7 @@ class SIClient:
         return (
             self.supabase_url == other.supabase_url
             and self.anon_key == other.anon_key
+            and self.api_url == other.api_url
             and self.access_token == other.access_token
             and self.refresh_token == other.refresh_token
         )
@@ -159,7 +179,10 @@ class SIClient:
 
     def __repr__(self) -> str:
         state = "signed in" if self.access_token else "signed out"
-        return f"SIClient(supabase_url={self.supabase_url!r}, {state})"
+        return (
+            f"SIClient(supabase_url={self.supabase_url!r}, "
+            f"api_url={self.api_url!r}, {state})"
+        )
 
 
 def client(
@@ -167,6 +190,7 @@ def client(
     anon_key: Optional[str] = None,
     access_token: Optional[str] = None,
     refresh_token: Optional[str] = None,
+    api_url: Optional[str] = None,
 ) -> SIClient:
     """Create a socialinfrascorepy API client.
 
@@ -197,6 +221,10 @@ def client(
         Authenticated access token.
     refresh_token : str, optional
         Refresh token.
+    api_url : str, optional
+        Address of the open REST API, which :func:`~socialinfrascorepy.get_sites`
+        reads (no account or key). Precedence: this argument, then
+        ``SI_API_URL`` (when set and non-empty), then the public scorecard API.
 
     Returns
     -------
@@ -206,7 +234,8 @@ def client(
     Raises
     ------
     SIScorecardError
-        If *supabase_url* or *anon_key* is passed explicitly but is empty.
+        If *supabase_url*, *anon_key* or *api_url* is passed explicitly but is
+        empty.
 
     Examples
     --------
@@ -221,12 +250,17 @@ def client(
         raise SIScorecardError("`supabase_url` must be a non-empty string.")
     if not isinstance(anon_key, str) or not anon_key.strip():
         raise SIScorecardError("`anon_key` must be a non-empty string.")
+    if api_url is None:
+        api_url = _default_api_url()
+    if not isinstance(api_url, str) or not api_url.strip():
+        raise SIScorecardError("`api_url` must be a non-empty string.")
 
     return SIClient(
         supabase_url=supabase_url.strip().rstrip("/"),
         anon_key=anon_key.strip(),
         access_token=str(access_token) if access_token is not None else None,
         refresh_token=str(refresh_token) if refresh_token is not None else None,
+        api_url=api_url.strip().rstrip("/"),
     )
 
 

@@ -15,12 +15,14 @@ default. These variables only override the default.
 |----------|----------|---------|
 | `SI_SUPABASE_URL` | No | Override the Supabase project URL |
 | `SI_SUPABASE_ANON_KEY` | No | Override the Supabase publishable key |
+| `SI_API_URL` | No | Override the open REST API address that `get_sites()` reads |
 | `SUPABASE_URL` | No | 0.2.x name; read only together with `SUPABASE_ANON_KEY` |
 | `SUPABASE_ANON_KEY` | No | 0.2.x name; read only together with `SUPABASE_URL` |
 
 Precedence: the argument, then `SI_SUPABASE_URL` / `SI_SUPABASE_ANON_KEY`,
 then `SUPABASE_URL` + `SUPABASE_ANON_KEY` (only when both are set), then the
-default.
+default. For the API address: the `api_url` argument, then `SI_API_URL` (when
+non-empty), then the default.
 
 **Credentials and safety:** The default key is the public publishable key the
 website ships; row-level security guards the data.  Never expose a
@@ -35,9 +37,10 @@ cli = si.client()
 ```
 
 The full signature is `si.client(supabase_url=None, anon_key=None,
-access_token=None, refresh_token=None)`.  `client()` returns an `SIClient`
-that holds the public address and key and, after sign-in, your session
-tokens.  Reads send your token when you are signed in, else the public key.
+access_token=None, refresh_token=None, api_url=None)`.  `client()` returns an
+`SIClient` that holds the public address and key, the open REST API address
+(`api_url`) and, after sign-in, your session tokens.  Database reads send your
+token when you are signed in, else the public key; `get_sites()` sends neither.
 
 ## Errors
 
@@ -84,12 +87,12 @@ si.get_sites(client, location_id, limit=None)
 
 - `get_scorecard()` returns density, diversity, dispersion, and composite
   scores for a `location_id`.
-- `get_sites()` returns every site of a place as a DataFrame (paged
-  internally), with `longitude` and `latitude` columns plus `name`, `type`,
-  `source_id` and `source_confidence` (Overture's 0 to 1 confidence that the
-  place exists).  Pass `limit` to stop early.  Sites for new requests come
-  from Overture Maps; some places already scored also include Google Places
-  sites.
+- `get_sites()` returns one row per real-world site of a place, the same
+  sites the grade counts, as a DataFrame with the columns `place_id`, `name`,
+  `type`, `sources`, `longitude` and `latitude`.  `sources` names the data
+  provider that listed the site (`google_places` or `overture`), or both
+  joined by `+` when both list it.  It reads the open REST API in one
+  request; no account is needed.  Pass `limit` to keep only the first rows.
 
 ## Request workflow (account needed)
 
