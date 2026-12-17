@@ -24,7 +24,7 @@ website:
             href: workflows.qmd
     right:
       - icon: github
-        href: https://github.com/timothyfraser/scorecard/tree/main/socialinfrascorepy
+        href: https://github.com/timothyfraser/socialinfrascorepy
   sidebar:
     - id: reference
       contents:

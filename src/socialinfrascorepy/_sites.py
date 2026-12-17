@@ -22,7 +22,8 @@ def get_sites(
 ) -> pd.DataFrame:
     """Get social-infrastructure sites for a location.
 
-    Returns a capped random sample of sites within the given location.
+    Returns a capped random sample of sites within the given location. A
+    call returns at most 1,000 rows.
 
     Parameters
     ----------
@@ -37,7 +38,10 @@ def get_sites(
     Returns
     -------
     pandas.DataFrame
-        Site rows.
+        One row per site, including ``name``, ``type``, ``source_id`` and
+        ``source_confidence``. ``source_confidence`` is Overture's 0 to 1
+        confidence that the place exists (we keep Overture places above
+        0.90); Google Places sites have none.
 
     Examples
     --------

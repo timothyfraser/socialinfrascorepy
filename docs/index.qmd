@@ -17,7 +17,7 @@ results for analysis.
 ## Installation
 
 ```bash
-pip install git+https://github.com/timothyfraser/scorecard.git#subdirectory=socialinfrascorepy
+pip install git+https://github.com/timothyfraser/socialinfrascorepy
 ```
 
 ## Quick start
@@ -26,10 +26,7 @@ pip install git+https://github.com/timothyfraser/scorecard.git#subdirectory=soci
 import os
 import socialinfrascorepy as si
 
-cli = si.client(
-    os.environ["SUPABASE_URL"],
-    os.environ["SUPABASE_ANON_KEY"],
-)
+cli = si.client()
 
 auth = si.sign_in(cli, os.environ["EMAIL"], os.environ["PASSWORD"])
 authed = auth["client"]
@@ -51,12 +48,14 @@ See the [Getting Started](get-started.qmd) guide for a complete walkthrough.
 | **Scorecard** | `get_scorecard()`, `get_sites()` |
 | **Account** | `get_subscription()`, `get_usage()`, `get_remaining_queries()` |
 
-## Environment variables
+## Environment variables (optional)
+
+No setup is needed. These only override the default public project.
 
 | Variable | Required | Purpose |
 |----------|----------|---------|
-| `SUPABASE_URL` | Always | Supabase project URL |
-| `SUPABASE_ANON_KEY` | Always | Supabase anon/publishable key |
+| `SUPABASE_URL` | No | Override the Supabase project URL |
+| `SUPABASE_ANON_KEY` | No | Override the Supabase publishable key |
 
 ## Methodology
 

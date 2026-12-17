@@ -6,32 +6,34 @@ This article documents every user-facing function in **socialinfrascorepy**,
 grouped by capability area.  All functions communicate through Supabase Auth
 and PostgREST.  No private API URL is required.
 
-## Environment requirements
+## Environment variables (optional)
+
+No setup is needed: `client()` points at the public scorecard project by
+default. These variables only override the default.
 
 | Variable | Required | Purpose |
 |----------|----------|---------|
-| `SUPABASE_URL` | Always | Supabase project URL |
-| `SUPABASE_ANON_KEY` | Always | Supabase anon/publishable key |
+| `SUPABASE_URL` | No | Override the Supabase project URL |
+| `SUPABASE_ANON_KEY` | No | Override the Supabase publishable key |
 
-**Credentials and safety:** The `SUPABASE_URL` is public.  Use only the anon
-(publishable) key client-side; never expose a service-role or secret key.
+Precedence: the argument, then the environment variable, then the default.
+
+**Credentials and safety:** The default key is the public publishable key the
+website ships; row-level security guards the data.  Never expose a
+service-role or secret key.
 
 ## Client setup
 
 ```python
-import os
 import socialinfrascorepy as si
 
-cli = si.client(
-    supabase_url=os.environ["SUPABASE_URL"],
-    anon_key=os.environ["SUPABASE_ANON_KEY"],
-    access_token=None,
-    refresh_token=None,
-)
+cli = si.client()
 ```
 
-`client()` returns a lightweight `SIClient` dataclass that stores connection
-parameters and (after sign-in) session tokens.
+The full signature is `si.client(supabase_url=None, anon_key=None,
+access_token=None, refresh_token=None)`.  `client()` returns a lightweight
+`SIClient` dataclass that stores connection parameters and (after sign-in)
+session tokens.
 
 ## Authentication
 
@@ -86,7 +88,11 @@ si.get_sites(client, location_id, limit=1000)
 - `get_scorecard()` returns density, diversity, dispersion, and composite
   scores.  Filter by either `osm_id` or `location_id`.
 - `get_sites()` returns a random sample of social-infrastructure sites
-  within the given location (capped at `limit`).
+  within the given location (capped at `limit`).  The DataFrame has one row
+  per site, including `name`, `type`, `source_id` and `source_confidence`
+  (Overture's 0 to 1 confidence that the place exists; we keep Overture
+  places above 0.90; Google Places sites have none).  A call returns at most
+  1,000 rows.
 
 ## Request workflow
 
@@ -130,6 +136,6 @@ si.get_remaining_queries(client)
 - `get_remaining_queries()` returns a one-row DataFrame with your
   fair-use limits, current hourly and daily usage, requests left
   (`remaining_today`, `remaining_this_hour`), and when each window
-  resets (`hour_resets_at`, `day_resets_at`).  Free-tier limits are 200
-  requests per day, 30 per hour, 50,000 km² per day, 15,000 km² per
-  hour, and 3 running at once.  Unlimited values are missing (`NaN`).
+  resets (`hour_resets_at`, `day_resets_at`).  Current limits are on the
+  live `GET /meta` route (`request_limits`).  Unlimited values are missing
+  (`NaN`).

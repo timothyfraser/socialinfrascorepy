@@ -1,0 +1,79 @@
+---
+name: si-rest-api
+description: Use to read public scores, cities and sites over HTTP with no package, no account and no key.
+---
+
+# si-rest-api: the open REST API
+
+**Use it when** the user wants published grades, cities or sites in code and does not need to score a new
+area. The package does not use this API underneath; this is the no-package path.
+**Not for** scoring a new area ([`si-score-area`](../si-score-area/SKILL.md)) or account calls.
+
+## The web block
+
+- API base address: [the API](https://socialinfrastructure.info/content/7194022a-1e64-433b-894c-f992d5ca5aca).
+- Every route, with its arguments: [API explorer](https://socialinfrastructure.info/api-docs/).
+- Map, to check an answer by eye: [the map](https://socialinfrastructure.info/#/map).
+
+## The routes
+
+All are `GET`, with no key. Use only these 27. For arguments and answers, open the explorer.
+
+- **Service:** `/`, `/health`, `/meta`
+- **Cities and sites:** `/sites/stats`, `/cities`, `/cities/{id_or_name}`, `/cities/{id_or_name}/meta`,
+  `/cities/{id_or_name}/sites`, `/cities/{id_or_name}/sites/geojson`, `/cities/{id_or_name}/summary`
+- **Grids:** `/cities/{id_or_name}/grid/geojson`, `/cities/{id_or_name}/grid/infra/geojson`
+- **Locations:** `/locations`, `/locations/suggest`, `/locations/ranks`, `/locations/resolve/{id_or_name}`
+- **Scorecards:** `/scorecard`, `/scorecard/cities`, `/scorecard/rankings`, `/scorecard/compare`,
+  `/scorecard/random`, `/scorecard/{id_or_name}`, `/scorecard/{id_or_name}/breakdown`, `/benchmarks`
+- **Access:** `/access/summary`, `/access/{location_id}`, `/access/{location_id}/surface`
+
+## Steps
+
+1. **Set the base address** once. Use the address in the web block above, with no trailing slash.
+
+```bash
+API="https://socialinfrastructure.info/content/7194022a-1e64-433b-894c-f992d5ca5aca"
+```
+
+2. **A grade for a place:** `/scorecard/{id_or_name}`. `{id_or_name}` is a city id in lower case (`seattle`,
+   `boston`, `nyc`, `la`); `Seattle` returns 404. List the ids with `/scorecard/cities`. Print the JSON and read
+   the grade from it (`grade`, `final_score`); do not guess other field names.
+
+```bash
+curl -s "$API/scorecard/seattle"
+```
+
+3. **The sites in a city, by type:** `/cities/{id_or_name}/sites`. Leave out `type` for every site, or pass one
+   of `Park`, `Place of Worship`, `Social Business`, `Community Space` (spelled exactly so, URL-encoded).
+
+```bash
+curl -s "$API/cities/seattle/sites"
+curl -s "$API/cities/seattle/sites?type=Place%20of%20Worship"
+```
+
+4. **The limits:** `/meta`. Read `request_limits` here, live, whenever a limit matters. Never type a limit
+   from memory.
+
+```bash
+curl -s "$API/meta"
+```
+
+5. **In Python**, with the `requests` library, which the package already depends on.
+
+```python
+import requests
+
+API = "https://socialinfrastructure.info/content/7194022a-1e64-433b-894c-f992d5ca5aca"
+meta = requests.get(f"{API}/meta", timeout=30).json()
+print(meta["request_limits"])
+```
+
+6. **On a 429,** wait the `Retry-After` seconds, then retry once. See
+   [`si-troubleshoot`](../si-troubleshoot/SKILL.md).
+
+## Do not
+
+- Name a route that is not in the list above. Account, request and internal routes are not public.
+- Send a key; none is needed.
+- Type a rate limit; the live `/meta` is the only source.
