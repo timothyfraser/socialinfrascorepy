@@ -6,7 +6,8 @@ Python client for the Social Infrastructure Scorecard.
 
 Communicates exclusively through Supabase Auth and PostgREST APIs.
 Supports signup/signin, polygon lookup, request submission, scorecard
-and site downloads (sites come from Overture Maps open data), and
+and site downloads (sites for new requests come from Overture Maps open
+data; some places already scored also include Google Places sites), and
 account management. No direct Plumber API access is required.
 
 All HTTP goes through one internal function (``socialinfrascorepy._http``),
@@ -41,7 +42,7 @@ from socialinfrascorepy._account import (
 from socialinfrascorepy._utils import SIScorecardError
 from socialinfrascorepy import _themes  # noqa: F401  (internal helpers only)
 
-__version__ = "0.3.0.dev0"
+__version__ = "0.3.0"
 
 __all__ = [
     "SIClient",

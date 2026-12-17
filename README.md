@@ -6,7 +6,7 @@
 <!-- badges: start -->
 <!-- badges: end -->
 
-<img src="docs/icon_py_trimmed.png" align="right" height="300" alt="socialinfrascorepy logo" class="si-home-logo" />
+<img src="https://raw.githubusercontent.com/timothyfraser/socialinfrascorepy/main/docs/icon_py_trimmed.png" align="right" height="300" alt="socialinfrascorepy logo" class="si-home-logo" />
 
 **`socialinfrascorepy`** lets you use the [Social Infrastructure Scorecard](https://socialinfrastructure.info/)
 from Python.
@@ -25,12 +25,6 @@ Documentation: <https://socialinfrastructure.info/#/packages/py>.
 
 ```bash
 pip install git+https://github.com/timothyfraser/socialinfrascorepy
-```
-
-For optional geometry support:
-
-```bash
-pip install "socialinfrascorepy[geo] @ git+https://github.com/timothyfraser/socialinfrascorepy"
 ```
 
 ## Quick start
@@ -138,7 +132,5 @@ score.
 
 ## License
 
-> **`socialinfrascorepy` Source-Available License v1.0**.
-> You may use unmodified copies,
-> but modification and distribution of modified versions are not permitted.
-> See [`LICENSE`](LICENSE).
+`socialinfrascorepy` is free software under the **GNU General Public License
+v3.0 only** (GPL-3.0-only). See [`LICENSE`](LICENSE).

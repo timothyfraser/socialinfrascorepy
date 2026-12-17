@@ -42,7 +42,7 @@ def test_removed_symbols_absent():
 
 
 def test_version_is_current():
-    assert si.__version__ == "0.3.0.dev0"
+    assert si.__version__ == "0.3.0"
 
 
 def test_function_signatures_match_contract():

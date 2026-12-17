@@ -1,6 +1,31 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
+
+First release on PyPI. Reading needs no account.
+
+- Licence is now GPL-3.0-only (it was a custom source-available licence).
+- Requires Python 3.10 or newer. The unused `geo` extra is gone.
+- Reads need no account: places, boundaries, scorecards and sites work signed
+  out (B2).
+- Errors show the server's message, with `.status` and `.retry_at` (B1).
+- All sites: `get_sites()` returns every site, not the first 1,000 (B3).
+- Usable shapes: sites have `longitude`/`latitude`; boundaries are GeoJSON
+  strings (B4).
+- Place search finds Los Angeles, New York, Oklahoma City and Berkeley (B5).
+- Sign-ins renew themselves before they expire (B6).
+- 60-second time limit; reads retry twice on connection failures and 502, 503,
+  504 (B7).
+- `sign_up()` keeps the display name; `send_password_reset(client, email)`
+  works signed out (B8).
+- Removed: `get_boundary_by_osm_id()` and every `osm_id` argument;
+  `get_themes()` and `get_theme_keywords()` (now internal);
+  `get_subscription()`; the `theme_ids`, `n_keywords` and `sites_grid_sqkm`
+  arguments of `submit_request()` (B9).
+- Settings: `SI_SUPABASE_URL` / `SI_SUPABASE_ANON_KEY` override the built-in
+  project; the 0.2.x names are used only when both are set (B10).
+
+Details of each change:
 
 - Errors (B1): `SIScorecardError` shows the server's message (`message`, then
   `msg`, `error_description`, `error`), never raw JSON. It carries `.status`

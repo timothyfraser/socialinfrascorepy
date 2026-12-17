@@ -8,7 +8,7 @@ subtitle: "Map Social Infrastructure in Your Neighborhood"
 **socialinfrascorepy** lets you use the
 [Social Infrastructure Scorecard](https://socialinfrastructure.info/)
 from Python.  View social infrastructure sites (parks, community spaces,
-places of worship, and more; sites come from Overture Maps), request
+places of worship, and more), request
 scorecards for new areas, and download results for analysis.
 
 > Looking for R?  See the companion package,
