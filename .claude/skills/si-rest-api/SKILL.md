@@ -6,7 +6,7 @@ description: Use to read public scores, cities and sites over HTTP with no packa
 # si-rest-api: the open REST API
 
 **Use it when** the user wants published grades, cities or sites in code and does not need to score a new
-area. The package does not use this API underneath; this is the no-package path.
+area. This is the no-package path; the package's `get_sites()` reads the same API.
 **Not for** scoring a new area ([`si-score-area`](../si-score-area/SKILL.md)) or account calls.
 
 ## The web block
@@ -17,13 +17,14 @@ area. The package does not use this API underneath; this is the no-package path.
 
 ## The routes
 
-All are `GET`, with no key. Use only these 27. For arguments and answers, open the explorer.
+All are `GET`, with no key. Use only these 28. For arguments and answers, open the explorer.
 
 - **Service:** `/`, `/health`, `/meta`
 - **Cities and sites:** `/sites/stats`, `/cities`, `/cities/{id_or_name}`, `/cities/{id_or_name}/meta`,
   `/cities/{id_or_name}/sites`, `/cities/{id_or_name}/sites/geojson`, `/cities/{id_or_name}/summary`
 - **Grids:** `/cities/{id_or_name}/grid/geojson`, `/cities/{id_or_name}/grid/infra/geojson`
-- **Locations:** `/locations`, `/locations/suggest`, `/locations/ranks`, `/locations/resolve/{id_or_name}`
+- **Locations:** `/locations`, `/locations/suggest`, `/locations/ranks`, `/locations/resolve/{id_or_name}`,
+  `/locations/{location_id}/sites/geojson`
 - **Scorecards:** `/scorecard`, `/scorecard/cities`, `/scorecard/rankings`, `/scorecard/compare`,
   `/scorecard/random`, `/scorecard/{id_or_name}`, `/scorecard/{id_or_name}/breakdown`, `/benchmarks`
 - **Access:** `/access/summary`, `/access/{location_id}`, `/access/{location_id}/surface`
@@ -59,6 +60,14 @@ curl -s "$API/scorecard/seattle/breakdown"
 
 ```bash
 curl -s "$API/cities/seattle/sites?type=Place%20of%20Worship"
+```
+
+   For a `location_id` (not a city id) use `/locations/{location_id}/sites/geojson`: a GeoJSON
+   FeatureCollection with one point per real-world site, the same sites the grade counts. Properties:
+   `place_id`, `name`, `type`, `source`, `sources`. A bad id gives 400, an unknown one 404 (JSON `error`).
+
+```bash
+curl -s "$API/locations/000000000000018/sites/geojson"
 ```
 
 5. **The limits:** `/meta`. Read `request_limits` here, live, whenever a limit matters. Never type a limit

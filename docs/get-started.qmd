@@ -8,14 +8,15 @@ title: "Getting started with socialinfrascorepy"
 Python. It gives you programmatic access to the same data as the
 [scorecard website](https://socialinfrastructure.info/): look up a place,
 read its boundary and scorecard, download its social infrastructure sites
-(parks, community spaces, places of worship, and more; sites come from
-Overture Maps), and request scorecards for new areas.
+(parks, community spaces, places of worship, and more), and request
+scorecards for new areas.
 
 Reading needs no account. An account (free) is only needed to submit scoring
 requests and to see your own requests and usage.
 
-No setup is needed. The environment variables `SI_SUPABASE_URL` and
-`SI_SUPABASE_ANON_KEY` only override the default public project.
+No setup is needed. The environment variables `SI_SUPABASE_URL`,
+`SI_SUPABASE_ANON_KEY` and `SI_API_URL` only override the default public
+project and API.
 
 ## Installation
 
@@ -45,7 +46,7 @@ Search for a place, then read its boundary, scorecard and sites with its
 candidates = si.search_locations(cli, "Ithaca")      # best match first
 boundary = si.get_boundary_by_location_id(cli, "000000000000018")
 scores = si.get_scorecard(cli, location_id="000000000000018")
-sites = si.get_sites(cli, location_id="000000000000018")  # every site
+sites = si.get_sites(cli, location_id="000000000000018")  # every site the grade counts
 ```
 
 You can also look up a boundary by `area_id` or by place name:
@@ -54,8 +55,9 @@ You can also look up a boundary by `area_id` or by place name:
 boundary = si.get_boundary_by_place_name(cli, query="Ithaca", state="NY")
 ```
 
-`get_sites()` returns a pandas DataFrame with `longitude` and `latitude`
-columns. Boundaries come back with `geometry` as a GeoJSON string.
+`get_sites()` returns a pandas DataFrame with one row per real-world site
+(the same sites the grade counts): `place_id`, `name`, `type`, `sources`,
+`longitude` and `latitude`. Boundaries come back with `geometry` as a GeoJSON string.
 
 ## Step 3 --- Sign in (for scoring requests)
 

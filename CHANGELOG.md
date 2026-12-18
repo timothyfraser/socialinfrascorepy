@@ -9,9 +9,11 @@ First release on PyPI. Reading needs no account.
 - Reads need no account: places, boundaries, scorecards and sites work signed
   out (B2).
 - Errors show the server's message, with `.status` and `.retry_at` (B1).
-- All sites: `get_sites()` returns every site, not the first 1,000 (B3).
-- Usable shapes: sites have `longitude`/`latitude`; boundaries are GeoJSON
-  strings (B4).
+- Sites match the grade: `get_sites()` returns one row per real-world site,
+  the same sites the grade counts, from the open REST API (columns `place_id`,
+  `name`, `type`, `sources`, `longitude`, `latitude`); `client()` gains
+  `api_url` and the `SI_API_URL` variable (B11, replaces B3).
+- Usable shapes: boundaries are GeoJSON strings (B4).
 - Place search finds Los Angeles, New York, Oklahoma City and Berkeley (B5).
 - Sign-ins renew themselves before they expire (B6).
 - 60-second time limit; reads retry twice on connection failures and 502, 503,
@@ -60,8 +62,8 @@ Details of each change:
   address with another's key fails confusingly); then the built-in public
   scorecard project and its publishable key. Existing positional calls keep
   working.
-- All HTTP now goes through one internal function, `socialinfrascorepy._http.perform()`,
-  with a 60-second time limit. Errors carry the server's message and a
+- All HTTP now goes through `socialinfrascorepy._http` (`perform()` for
+  Supabase, `get_public()` for the open REST API), with a 60-second time limit. Errors carry the server's message and a
   `status_code`.
 - The package runs in the browser under Pyodide: on import it calls
   `pyodide_http.patch_all()` when `pyodide-http` is installed
@@ -76,19 +78,20 @@ Details of each change:
   `get_remaining_queries()` shows your limits and use.
 - B9, removed: `submit_request()` no longer takes `theme_ids`, `n_keywords`
   or `sites_grid_sqkm` (and no `**kwargs`); none of them is sent.
-- B3: `get_sites(client, location_id, limit=None)` returns every site by
-  reading pages of 1,000 (`limit=None`), or the first `limit` sites. It reads
-  the `sites` table directly, ordered by `id`, instead of the old
-  `fn_get_sites_by_location_id` call that capped at 1,000 random rows.
-- B4: `get_sites()` returns `longitude` and `latitude` columns (no
-  `geometry`); boundary functions return `geometry` as a GeoJSON string
-  instead of hex WKB. `submit_request(geometry=)` accepts that string.
-  `get_scorecard()` does not ask for GeoJSON (the server refuses it).
+- B11 (replaces B3): `get_sites(client, location_id, limit=None)` sends one
+  GET to `<api_url>/locations/<location_id>/sites/geojson` on the open REST
+  API, with no credentials, and returns one row per real-world site (a place
+  that two providers list is one row) with the columns `place_id`, `name`,
+  `type`, `sources`, `longitude`, `latitude`. `limit` keeps the first rows.
+  The columns `id`, `location_id`, `source_id` and `source_confidence` are
+  gone. A 400 or 404 raises `SIScorecardError` with the server's message.
+- B4: boundary functions return `geometry` as a GeoJSON string instead of hex
+  WKB. `submit_request(geometry=)` accepts that string. `get_scorecard()` does
+  not ask for GeoJSON (the server refuses it).
 - B5: `search_locations()` and `get_boundary_by_place_name()` find Los
   Angeles, New York (also "New York City"), Oklahoma City and Berkeley, which
   the database stores under other names, by id. Official places are listed
   before places users drew (ids starting `USR`).
-- Sites are described as coming from Overture Maps open data throughout the docs.
 - Compiled `.pyc` files are no longer tracked; `.gitignore` covers them.
 
 ## 0.2.1 (2026-12-17)

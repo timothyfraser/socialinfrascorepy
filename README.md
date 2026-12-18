@@ -10,9 +10,8 @@
 
 **`socialinfrascorepy`** lets you use the [Social Infrastructure Scorecard](https://socialinfrastructure.info/)
 from Python.
-View social infrastructure sites (parks, community spaces, places of worship, and more;
-sites come from Overture Maps), request scorecards for new areas, and download results
-for analysis. Reading needs no account.
+View social infrastructure sites (parks, community spaces, places of worship, and more),
+request scorecards for new areas, and download results for analysis. Reading needs no account.
 
 > Looking for R? See the companion package,
 > **[`socialinfrascorer`](https://socialinfrastructure.info/#/packages/r)**.
@@ -87,6 +86,7 @@ default. These variables only override it. Precedence: the argument, then
 |----------|----------|---------|
 | `SI_SUPABASE_URL` | No | Override the Supabase project URL |
 | `SI_SUPABASE_ANON_KEY` | No | Override the Supabase publishable key |
+| `SI_API_URL` | No | Override the open REST API address that `get_sites()` reads |
 | `SUPABASE_URL` | No | 0.2.x name; read only together with `SUPABASE_ANON_KEY` |
 | `SUPABASE_ANON_KEY` | No | 0.2.x name; read only together with `SUPABASE_URL` |
 

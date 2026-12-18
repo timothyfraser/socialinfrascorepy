@@ -1,7 +1,8 @@
 """The single HTTP choke point for the package.
 
 Every request the package makes to Supabase (PostgREST, GoTrue) goes through
-:func:`perform`.  No other module imports ``requests``.  That gives one place
+:func:`perform`; the one read of the open REST API goes through
+:func:`get_public`.  No other module imports ``requests``.  That gives one place
 to set headers, map errors, and swap the transport.
 
 Browser (Pyodide / JupyterLite / Pyodide-based docs)
@@ -126,6 +127,43 @@ def _send(
             continue
         return _parse_response(resp)
     raise SIScorecardError(f"Request to {url} failed.")  # pragma: no cover
+
+
+def get_public(url: str, params: Optional[Mapping[str, Any]] = None) -> Any:
+    """GET an absolute URL of the open REST API, sending no credentials.
+
+    Used for the public API, which needs no account and no key: the request
+    carries no ``Authorization`` and no ``apikey`` header, even when the
+    client is signed in. It is a read, so it is retried like any other read
+    (up to twice on a connection failure or 502, 503, 504; never on 429), and
+    errors raise :class:`~socialinfrascorepy.SIScorecardError` with the
+    server's message and ``.status``.
+
+    Parameters
+    ----------
+    url : str
+        The full address, e.g. ``https://host/content/id/locations/7/sites/geojson``.
+    params : mapping, optional
+        Query-string parameters.
+
+    Returns
+    -------
+    object
+        The decoded JSON payload (``[]`` for an empty body).
+
+    Examples
+    --------
+    >>> from socialinfrascorepy import _http
+    >>> data = _http.get_public("https://example.com/health")  # doctest: +SKIP
+    """
+    return _send(
+        url,
+        "GET",
+        {"Accept": "application/json"},
+        None,
+        params,
+        retry=True,
+    )
 
 
 def _renew_if_needed(client: SIClient) -> None:
