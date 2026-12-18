@@ -34,7 +34,7 @@ Usually not. Go down this list and stop at the first row that fits:
    package. Reads need no account. Install it:
 
 ```bash
-pip install git+https://github.com/timothyfraser/socialinfrascorepy
+pip install socialinfrascorepy
 ```
 
 The same package exists for R: [`socialinfrascorer`](https://github.com/timothyfraser/socialinfrascorer).
