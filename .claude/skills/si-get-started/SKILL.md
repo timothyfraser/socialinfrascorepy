@@ -18,10 +18,10 @@ reset a password or delete their account.
 
 ## Steps
 
-1. **Install** from the public repository. The install line is in [`README.md`](../../../README.md).
+1. **Install** from PyPI. The install lines are in [`README.md`](../../../README.md).
 
 ```bash
-pip install git+https://github.com/timothyfraser/socialinfrascorepy
+pip install socialinfrascorepy
 ```
 
 2. **Make one client.** No setup is needed: with no arguments it points at the public project. Read

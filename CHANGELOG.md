@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- README, `CLAUDE.md` and the get-started skill install from PyPI
+  (`pip install socialinfrascorepy`); the GitHub line stays for the development version.
+
 ## 0.3.0
 
 First release on PyPI. Reading needs no account.

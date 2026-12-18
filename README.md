@@ -22,6 +22,14 @@ Documentation: <https://socialinfrastructure.info/#/packages/py>.
 
 ## Installation
 
+From PyPI:
+
+```bash
+pip install socialinfrascorepy
+```
+
+The development version, from GitHub:
+
 ```bash
 pip install git+https://github.com/timothyfraser/socialinfrascorepy
 ```
